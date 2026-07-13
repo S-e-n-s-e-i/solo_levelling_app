@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'status_screen.dart'; // We will create this next!
+import 'main_layout.dart'; // Import the main layout
 
 // 1. The main() function is the starting point of every Dart program.
 void main() {
@@ -30,7 +31,7 @@ class SoloLevelingApp extends StatelessWidget {
       ),
       
       // The first screen the user sees
-      home: const StatusScreen(), 
+      home: const MainLayout(), 
     );
   }
 }
