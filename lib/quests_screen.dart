@@ -1,6 +1,6 @@
+import 'dart:ui'; // Needed for the BackdropFilter (blur effect)
 import 'package:flutter/material.dart';
 
-// 1. Data Model: A simple blueprint for a single task.
 class QuestTask {
   String title;
   bool isCompleted;
@@ -16,7 +16,6 @@ class QuestsScreen extends StatefulWidget {
 }
 
 class _QuestsScreenState extends State<QuestsScreen> {
-  // 2. State: Our list of daily tasks. 
   final List<QuestTask> dailyQuests = [
     QuestTask(title: "100 Push-ups"),
     QuestTask(title: "100 Sit-ups"),
@@ -25,11 +24,116 @@ class _QuestsScreenState extends State<QuestsScreen> {
     QuestTask(title: "Code for 2 Hours"),
   ];
 
-  // 3. Function to toggle a task's status
+  // 1. A flag to ensure we only show the popup once per day/session
+  bool _rewardClaimed = false;
+
   void _toggleTask(int index) {
     setState(() {
       dailyQuests[index].isCompleted = !dailyQuests[index].isCompleted;
     });
+
+    // 2. Check if ALL tasks are completed
+    // .every() goes through the list and returns true ONLY if every single item matches the condition.
+    bool allDone = dailyQuests.every((task) => task.isCompleted);
+
+    if (allDone && !_rewardClaimed) {
+      _rewardClaimed = true; // Mark as claimed so it doesn't pop up again
+      _showLevelUpDialog();  // Trigger the popup!
+    }
+  }
+
+  // 3. The function that builds and displays our glowing overlay
+  void _showLevelUpDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: false, // Forces the user to tap the "Accept" button
+      builder: (BuildContext context) {
+        // BackdropFilter blurs everything behind the popup
+        return BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+          child: Dialog(
+            backgroundColor: Colors.transparent, // We make the default background invisible
+            child: Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: const Color(0xFF121A2A).withOpacity(0.9),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: const Color(0xFF00E5FF)),
+                boxShadow: const [
+                  BoxShadow(color: Color(0xFF00E5FF), blurRadius: 20, spreadRadius: -5),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min, // Makes the box wrap tightly around its contents
+                children: [
+                  const Text(
+                    "SYSTEM ALERT",
+                    style: TextStyle(
+                      color: Color(0xFF00E5FF),
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 2,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  const Text(
+                    "DAILY QUEST COMPLETED!",
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  
+                  // Reward details
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.black45,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: const Column(
+                      children: [
+                        Text("Rewards:", style: TextStyle(color: Colors.white70)),
+                        SizedBox(height: 8),
+                        Text("+1 Level", style: TextStyle(color: Color(0xFF00E5FF), fontSize: 18)),
+                        Text("+3 Stat Points", style: TextStyle(color: Color(0xFF00E5FF), fontSize: 18)),
+                      ],
+                    ),
+                  ),
+                  
+                  const SizedBox(height: 30),
+                  
+                  // Accept Button
+                  SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF00E5FF),
+                        foregroundColor: Colors.black, // Text color
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                      onPressed: () {
+                        Navigator.of(context).pop(); // Closes the dialog!
+                      },
+                      child: const Text(
+                        "ACCEPT",
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, letterSpacing: 2),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 
   @override
@@ -41,7 +145,6 @@ class _QuestsScreenState extends State<QuestsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header
               const Text(
                 "DAILY QUESTS",
                 style: TextStyle(
@@ -53,19 +156,15 @@ class _QuestsScreenState extends State<QuestsScreen> {
               ),
               const SizedBox(height: 20),
 
-              // 4. The Penalty Warning Box
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFF2E93).withOpacity(0.1), // Faint red background
-                  border: Border.all(color: const Color(0xFFFF2E93)), // Crimson border
+                  color: const Color(0xFFFF2E93).withOpacity(0.1),
+                  border: Border.all(color: const Color(0xFFFF2E93)),
                   borderRadius: BorderRadius.circular(4),
                   boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFFFF2E93).withOpacity(0.2),
-                      blurRadius: 15,
-                    ),
+                    BoxShadow(color: const Color(0xFFFF2E93).withOpacity(0.2), blurRadius: 15),
                   ],
                 ),
                 child: const Row(
@@ -83,14 +182,11 @@ class _QuestsScreenState extends State<QuestsScreen> {
               ),
               const SizedBox(height: 30),
 
-              // 5. ListView is used when you have a list of items that might scroll
               Expanded(
                 child: ListView.builder(
                   itemCount: dailyQuests.length,
                   itemBuilder: (context, index) {
                     final task = dailyQuests[index];
-                    
-                    // 6. GestureDetector lets us tap anything, not just buttons
                     return GestureDetector(
                       onTap: () => _toggleTask(index),
                       child: Container(
@@ -100,17 +196,13 @@ class _QuestsScreenState extends State<QuestsScreen> {
                           color: const Color(0xFF121A2A),
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
-                            // Border turns blue if completed, otherwise dim gray
-                            color: task.isCompleted 
-                                ? const Color(0xFF00E5FF) 
-                                : Colors.white12,
+                            color: task.isCompleted ? const Color(0xFF00E5FF) : Colors.white12,
                           ),
                         ),
                         child: Row(
                           children: [
-                            // 7. Custom Glowing Checkbox!
                             AnimatedContainer(
-                              duration: const Duration(milliseconds: 300), // Smooth animation
+                              duration: const Duration(milliseconds: 300),
                               width: 24,
                               height: 24,
                               decoration: BoxDecoration(
@@ -125,17 +217,14 @@ class _QuestsScreenState extends State<QuestsScreen> {
                               ),
                               child: task.isCompleted
                                   ? const Icon(Icons.check, size: 18, color: Colors.black)
-                                  : null, // No icon if not completed
+                                  : null,
                             ),
                             const SizedBox(width: 16),
-                            
-                            // Task Title
                             Text(
                               task.title,
                               style: TextStyle(
                                 fontSize: 18,
                                 color: task.isCompleted ? Colors.white38 : Colors.white,
-                                // Add a strikethrough if completed
                                 decoration: task.isCompleted ? TextDecoration.lineThrough : TextDecoration.none,
                               ),
                             ),
