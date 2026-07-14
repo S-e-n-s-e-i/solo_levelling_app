@@ -1,5 +1,7 @@
 import 'dart:ui'; // Needed for the BackdropFilter (blur effect)
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:solo_levelling_app/player_state.dart';
 
 class QuestTask {
   String title;
@@ -119,6 +121,7 @@ class _QuestsScreenState extends State<QuestsScreen> {
                         ),
                       ),
                       onPressed: () {
+                        context.read<PlayerState>().grantLevelUpRewards();
                         Navigator.of(context).pop(); // Closes the dialog!
                       },
                       child: const Text(

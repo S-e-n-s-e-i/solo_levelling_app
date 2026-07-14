@@ -1,11 +1,17 @@
 import 'package:flutter/material.dart';
-import 'status_screen.dart'; // We will create this next!
+import 'package:provider/provider.dart';
+import 'package:solo_levelling_app/player_state.dart';
 import 'main_layout.dart'; // Import the main layout
 
 // 1. The main() function is the starting point of every Dart program.
 void main() {
-  // runApp() tells Flutter which widget is the root (base) of your app.
-  runApp(const SoloLevelingApp());
+  runApp(
+    // 1. We wrap the app in ChangeNotifierProvider so every screen can access PlayerState
+    ChangeNotifierProvider(
+      create: (context) => PlayerState(),
+      child: const SoloLevelingApp(),
+    ),
+  );
 }
 
 // 2. We use a StatelessWidget because our app's overall theme doesn't change on the fly.

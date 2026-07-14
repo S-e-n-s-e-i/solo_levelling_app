@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:solo_levelling_app/player_state.dart';
 
 // 1. Upgraded to StatefulWidget so it can remember and change data!
 class StatusScreen extends StatefulWidget {
@@ -9,35 +11,11 @@ class StatusScreen extends StatefulWidget {
 }
 
 class _StatusScreenState extends State<StatusScreen> {
-  // 2. These are our State variables. When these change, the UI updates.
-  int availablePoints = 5;
   
-  int str = 15;
-  int vit = 12;
-  int agi = 14;
-  int intStat = 10;
-  int sen = 11;
-
-  // 3. The function to increase a stat and decrease available points
-  void _allocatePoint(String statName) {
-    if (availablePoints > 0) {
-      // setState() is magic. It updates the variables AND redraws the screen.
-      setState(() {
-        availablePoints--;
-        
-        switch (statName) {
-          case 'STR': str++; break;
-          case 'VIT': vit++; break;
-          case 'AGI': agi++; break;
-          case 'INT': intStat++; break;
-          case 'SEN': sen++; break;
-        }
-      });
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
+    final playerState = context.watch<PlayerState>();
     return Scaffold(
       body: SafeArea(
         child: Padding(
@@ -69,8 +47,9 @@ class _StatusScreenState extends State<StatusScreen> {
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: const Color(0xFF00E5FF).withOpacity(0.3)),
                 ),
-                child: const Text(
-                  "Level: 1\nJob: None\nFatigue: 0",
+                child: Text(
+                // 2. Inject the dynamic level variable here
+                "Level: ${playerState.level}\nJob: None\nFatigue: 0",
                   style: TextStyle(fontSize: 18, height: 1.5, color: Colors.white),
                 ),
               ),
@@ -78,7 +57,7 @@ class _StatusScreenState extends State<StatusScreen> {
               
               // This text now dynamically reads the availablePoints variable!
               Text(
-                "AVAILABLE POINTS: $availablePoints",
+                "AVAILABLE POINTS: ${playerState.availablePoints}",
                 style: const TextStyle(
                   fontSize: 14, 
                   color: Color(0xFF00E5FF), 
@@ -91,33 +70,33 @@ class _StatusScreenState extends State<StatusScreen> {
               // 4. We pass the variables and the function down to our StatBars
               StatBar(
                 label: "STR", 
-                value: str, 
-                showAddButton: availablePoints > 0,
-                onAdd: () => _allocatePoint('STR'),
+                value: playerState.str, 
+                showAddButton: playerState.availablePoints > 0,
+                onAdd: () => playerState.allocatePoint('STR'),
               ),
               StatBar(
                 label: "VIT", 
-                value: vit, 
-                showAddButton: availablePoints > 0,
-                onAdd: () => _allocatePoint('VIT'),
+                value: playerState.vit, 
+                showAddButton: playerState.availablePoints > 0,
+                onAdd: () => playerState.allocatePoint('VIT'),
               ),
               StatBar(
                 label: "AGI", 
-                value: agi, 
-                showAddButton: availablePoints > 0,
-                onAdd: () => _allocatePoint('AGI'),
+                value: playerState.agi, 
+                showAddButton: playerState.availablePoints > 0,
+                onAdd: () => playerState.allocatePoint('AGI'),
               ),
               StatBar(
                 label: "INT", 
-                value: intStat, 
-                showAddButton: availablePoints > 0,
-                onAdd: () => _allocatePoint('INT'),
+                value: playerState.intStat, 
+                showAddButton: playerState.availablePoints > 0,
+                onAdd: () => playerState.allocatePoint('INT'),
               ),
               StatBar(
                 label: "SEN", 
-                value: sen, 
-                showAddButton: availablePoints > 0,
-                onAdd: () => _allocatePoint('SEN'),
+                value: playerState.sen, 
+                showAddButton: playerState.availablePoints > 0,
+                onAdd: () => playerState.allocatePoint('SEN'),
               ),
 
             ],
