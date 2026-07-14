@@ -1,14 +1,36 @@
 import 'package:flutter/material.dart';
+import 'package:isar/isar.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
+import 'package:solo_levelling_app/models/player_record.dart';
 import 'package:solo_levelling_app/player_state.dart';
 import 'main_layout.dart'; // Import the main layout
+import 'models/quest_record.dart';
+import 'quest_state.dart';
 
 // 1. The main() function is the starting point of every Dart program.
-void main() {
+void main() async {
+  // 2. Ensures the Flutter engine is fully running before we try to access the phone's file system.
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // 3. Find a safe folder on the phone to store our database file
+  final dir = await getApplicationDocumentsDirectory();
+  
+  // 4. Open the Isar database
+  final isar = await Isar.open(
+    [PlayerRecordSchema, QuestRecordSchema], // <-- Add QuestRecordSchema here
+    directory: dir.path,
+  );
+
   runApp(
-    // 1. We wrap the app in ChangeNotifierProvider so every screen can access PlayerState
-    ChangeNotifierProvider(
-      create: (context) => PlayerState(),
+    MultiProvider(
+      providers: [
+        // Provider 1: Player Stats
+        ChangeNotifierProvider(create: (context) => PlayerState(isar: isar)),
+        
+        // Provider 2: Daily Quests
+        ChangeNotifierProvider(create: (context) => QuestState(isar: isar)),
+      ],
       child: const SoloLevelingApp(),
     ),
   );

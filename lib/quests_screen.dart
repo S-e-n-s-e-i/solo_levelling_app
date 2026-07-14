@@ -2,6 +2,7 @@ import 'dart:ui'; // Needed for the BackdropFilter (blur effect)
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:solo_levelling_app/player_state.dart';
+import 'package:solo_levelling_app/quest_state.dart';
 
 class QuestTask {
   String title;
@@ -138,110 +139,130 @@ class _QuestsScreenState extends State<QuestsScreen> {
       },
     );
   }
-
+  
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                "DAILY QUESTS",
-                style: TextStyle(
-                  fontSize: 32,
-                  letterSpacing: 4.0,
-                  color: Color(0xFF00E5FF),
-                  shadows: [Shadow(color: Color(0xFF00E5FF), blurRadius: 10)],
-                ),
+    // TODO: implement build
+    throw UnimplementedError();
+  }
+}
+  @override
+Widget build(BuildContext context) {
+  return Scaffold(
+    body: SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(20.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              "DAILY QUESTS",
+              style: TextStyle(
+                fontSize: 32,
+                letterSpacing: 4.0,
+                color: Color(0xFF00E5FF),
+                shadows: [
+                  Shadow(color: Color(0xFF00E5FF), blurRadius: 10),
+                ],
               ),
-              const SizedBox(height: 20),
+            ),
+            const SizedBox(height: 20),
 
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFF2E93).withOpacity(0.1),
-                  border: Border.all(color: const Color(0xFFFF2E93)),
-                  borderRadius: BorderRadius.circular(4),
-                  boxShadow: [
-                    BoxShadow(color: const Color(0xFFFF2E93).withOpacity(0.2), blurRadius: 15),
-                  ],
-                ),
-                child: const Row(
-                  children: [
-                    Icon(Icons.warning_amber_rounded, color: Color(0xFFFF2E93)),
-                    SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        "WARNING: Failure to complete daily quests will result in a penalty zone teleportation.",
-                        style: TextStyle(color: Color(0xFFFF2E93), fontSize: 13, fontWeight: FontWeight.bold),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFF2E93).withOpacity(0.1),
+                border: Border.all(color: const Color(0xFFFF2E93)),
+                borderRadius: BorderRadius.circular(4),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFFFF2E93).withOpacity(0.2),
+                    blurRadius: 15,
+                  ),
+                ],
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.warning_amber_rounded,
+                      color: Color(0xFFFF2E93)),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      "WARNING: Failure to complete daily quests will result in a penalty zone teleportation.",
+                      style: TextStyle(
+                        color: Color(0xFFFF2E93),
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 30),
+            ),
 
-              Expanded(
-                child: ListView.builder(
-                  itemCount: dailyQuests.length,
-                  itemBuilder: (context, index) {
-                    final task = dailyQuests[index];
-                    return GestureDetector(
-                      onTap: () => _toggleTask(index),
-                      child: Container(
-                        margin: const EdgeInsets.only(bottom: 16),
-                        padding: const EdgeInsets.all(16),
+            const SizedBox(height: 30),
+
+            Expanded(
+              child: Consumer<QuestState>(
+                builder: (context, questState, child) {
+                  final quests = questState.quests;
+
+                  if (quests.isEmpty) {
+                    return const Center(
+                      child: CircularProgressIndicator(
+                        color: Colors.blueAccent,
+                      ),
+                    );
+                  }
+
+                  return ListView.builder(
+                    itemCount: quests.length,
+                    itemBuilder: (context, index) {
+                      final quest = quests[index];
+
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 12),
                         decoration: BoxDecoration(
                           color: const Color(0xFF121A2A),
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
-                            color: task.isCompleted ? const Color(0xFF00E5FF) : Colors.white12,
+                            color: quest.isCompleted
+                                ? Colors.green.withOpacity(0.5)
+                                : const Color(0xFF00E5FF).withOpacity(0.3),
                           ),
                         ),
-                        child: Row(
-                          children: [
-                            AnimatedContainer(
-                              duration: const Duration(milliseconds: 300),
-                              width: 24,
-                              height: 24,
-                              decoration: BoxDecoration(
-                                color: task.isCompleted ? const Color(0xFF00E5FF) : Colors.transparent,
-                                border: Border.all(
-                                  color: task.isCompleted ? const Color(0xFF00E5FF) : Colors.white38,
-                                ),
-                                borderRadius: BorderRadius.circular(4),
-                                boxShadow: task.isCompleted
-                                    ? [const BoxShadow(color: Color(0xFF00E5FF), blurRadius: 10)]
-                                    : [],
-                              ),
-                              child: task.isCompleted
-                                  ? const Icon(Icons.check, size: 18, color: Colors.black)
-                                  : null,
+                        child: ListTile(
+                          title: Text(
+                            quest.title,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              decoration: quest.isCompleted
+                                  ? TextDecoration.lineThrough
+                                  : TextDecoration.none,
                             ),
-                            const SizedBox(width: 16),
-                            Text(
-                              task.title,
-                              style: TextStyle(
-                                fontSize: 18,
-                                color: task.isCompleted ? Colors.white38 : Colors.white,
-                                decoration: task.isCompleted ? TextDecoration.lineThrough : TextDecoration.none,
-                              ),
+                          ),
+                          trailing: Checkbox(
+                            value: quest.isCompleted,
+                            activeColor: Colors.green,
+                            side: const BorderSide(
+                              color: Color(0xFF00E5FF),
                             ),
-                          ],
+                            onChanged: (_) {
+                              questState.toggleQuest(quest);
+                            },
+                          ),
                         ),
-                      ),
-                    );
-                  },
-                ),
+                      );
+                    },
+                  );
+                },
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
-    );
-  }
+    ),
+  );
 }
