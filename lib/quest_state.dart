@@ -10,44 +10,43 @@ class QuestState extends ChangeNotifier {
     _loadQuests();
   }
 
-  // 1. Read all quests from the database
+  // 1. Load all quests from Isar
   Future<void> _loadQuests() async {
-    // Find all records in the questRecords collection
     quests = await isar.questRecords.where().findAll();
     
-    // If the database is empty (first launch), create the default daily quests
+    // If empty, seed our new stat-based daily quest list
     if (quests.isEmpty) {
-      await addQuest("100 Push-ups");
-      await addQuest("100 Sit-ups");
-      await addQuest("100 Squats");
-      await addQuest("10km Run");
+      await addQuest("100 Push-ups", StatType.strength, 15);
+      await addQuest("Write Flutter Code for 1 hour", StatType.intelligence, 25);
+      await addQuest("Wake up immediately at alarm", StatType.agility, 10);
+      await addQuest("Drink 3L of water", StatType.vitality, 10);
+      await addQuest("10 minutes of deep meditation", StatType.perception, 15);
       
-      // Fetch them again now that we've added them
       quests = await isar.questRecords.where().findAll();
     }
-    notifyListeners(); // Tell the UI to draw the list
+    notifyListeners();
   }
 
-  // 2. Add a new quest
-  Future<void> addQuest(String title) async {
-    final newQuest = QuestRecord()..title = title;
+  // 2. Add custom quests with custom stats and XP
+  Future<void> addQuest(String title, StatType statType, int xpValue) async {
+    final newQuest = QuestRecord()
+      ..title = title
+      ..statType = statType
+      ..xpValue = xpValue
+      ..isCompleted = false;
     
     await isar.writeTxn(() async {
       await isar.questRecords.put(newQuest);
     });
     
-    await _loadQuests(); // Refresh the list
+    await _loadQuests();
   }
 
-  // 3. Toggle completion status
+  // 3. Toggle completions
   Future<void> toggleQuest(QuestRecord quest) async {
-    // Flip the boolean
     quest.isCompleted = !quest.isCompleted;
+    notifyListeners(); // Immediate UI update
     
-    // Optimistically update UI so the checkbox feels instant
-    notifyListeners(); 
-    
-    // Save the new state in the background
     await isar.writeTxn(() async {
       await isar.questRecords.put(quest);
     });

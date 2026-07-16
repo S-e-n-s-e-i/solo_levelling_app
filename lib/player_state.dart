@@ -1,90 +1,157 @@
 import 'package:flutter/material.dart';
 import 'package:isar/isar.dart';
-import 'models/player_record.dart'; // Import our Isar model
+import 'package:solo_levelling_app/models/quest_record.dart';
+import 'package:solo_levelling_app/models/player_record.dart'; // New Import!
 
 class PlayerState extends ChangeNotifier {
-  final Isar isar; // 1. Store the active database connection
+  final Isar isar;
+  late PlayerRecord _record;
+  bool isLoading = true;
 
-  // Default player stats in case no database record exists yet
-  int level = 1;
-  int availablePoints = 0;
-  
-  int str = 10;
-  int vit = 10;
-  int agi = 10;
-  int intStat = 10;
-  int sen = 10;
-
-  // 2. The constructor now expects the open Isar instance
   PlayerState({required this.isar}) {
-    _loadDataFromDatabase(); // Load saved stats as soon as this class is created!
+    _loadPlayer();
   }
 
-  // 3. ASYNC INITIALIZATION: Fetch existing data or create a default row
-  Future<void> _loadDataFromDatabase() async {
-    // Look for a record with ID = 1 (the single player record we will reuse)
-    final savedRecord = await isar.playerRecords.get(1);
+  // --- Getters for the UI ---
+  String get name => _record.name;
+  String get rank => _record.rank;
+  int get level => _record.level;
+  int get currentXp => _record.currentXp;
+  int get targetXp => _record.targetXp;
+  int get unspentStatPoints => _record.unspentStatPoints;
+  int get strength => _record.strength;
+  int get intelligence => _record.intelligence;
+  int get agility => _record.agility;
+  int get vitality => _record.vitality;
+  int get perception => _record.perception;
 
-    if (savedRecord != null) {
-      // If a record exists, overwrite our default stats with the saved ones!
-      level = savedRecord.level;
-      availablePoints = savedRecord.availablePoints;
-      str = savedRecord.str;
-      vit = savedRecord.vit;
-      agi = savedRecord.agi;
-      intStat = savedRecord.intStat;
-      sen = savedRecord.sen;
-      
-      notifyListeners(); // Refresh the screens to show the loaded data
-    } else {
-      // If the database is completely empty (first run), save our default level 1 stats
-      await _saveDataToDatabase();
-    }
-  }
-
-  // 4. THE SAVE METHOD: Write stats to disk inside a transaction
-  Future<void> _saveDataToDatabase() async {
-    // Every write operation in Isar MUST happen inside a transaction
-    await isar.writeTxn(() async {
-      final record = PlayerRecord()
-        ..id = 1 // We force the ID to always be 1 to overwrite our single player slot
-        ..level = level
-        ..availablePoints = availablePoints
-        ..str = str
-        ..vit = vit
-        ..agi = agi
-        ..intStat = intStat
-        ..sen = sen;
-
-      // Put inserts a new record or updates it if the ID already exists
-      await isar.playerRecords.put(record);
-    });
-  }
-
-  // 5. Updated allocatePoint to trigger an automatic database save
-  void allocatePoint(String statName) {
-    if (availablePoints > 0) {
-      availablePoints--;
-      
-      switch (statName) {
-        case 'STR': str++; break;
-        case 'VIT': vit++; break;
-        case 'AGI': agi++; break;
-        case 'INT': intStat++; break;
-        case 'SEN': sen++; break;
-      }
-      
-      notifyListeners(); // 1. Snappily update the UI first (Optimistic UI Update)
-      _saveDataToDatabase(); // 2. Save to database in the background
-    }
-  }
-
-  // 6. Updated Level Up rewards to save automatically
-  void grantLevelUpRewards() {
-    level++;
-    availablePoints += 3;
+  Future<void> _loadPlayer() async {
+    // Look for player with ID 1
+    var player = await isar.playerRecords.get(1);
     
-    notifyListeners(); // Update the UI
-    _saveDataToDatabase(); // Save the level-up permanently
+    if (player == null) {
+      player = PlayerRecord();
+      await isar.writeTxn(() async {
+        await isar.playerRecords.put(player!);
+      });
+    }
+    
+    _record = player;
+
+    // --- CORRUPTION FIX ---
+    // If Isar saved uninitialized data (the massive negative numbers),
+    // this will detect it and reset the stats to default!
+    if (_record.level <= 0 || _record.strength < 0) {
+      _record.name = "SUNG JIN-WOO";
+      _record.rank = "E";
+      _record.level = 1;
+      _record.currentXp = 0;
+      _record.targetXp = 100;
+      _record.unspentStatPoints = 5;
+      _record.strength = 10;
+      _record.vitality = 10;
+      _record.agility = 10;
+      _record.intelligence = 10;
+      _record.perception = 10;
+      
+      // Save the fixed data back to the database
+      await isar.writeTxn(() async {
+        await isar.playerRecords.put(_record);
+      });
+    }
+
+    isLoading = false;
+    notifyListeners();
+  }
+
+  Future<void> _savePlayer() async {
+    await isar.writeTxn(() async {
+      await isar.playerRecords.put(_record);
+    });
+    notifyListeners();
+  }
+
+  /// Adds XP to both Global Level and Specific Stat Mastery
+  void addStatXp(StatType type, int xpValue) {
+    if (isLoading) return;
+
+    // 1. Global XP
+    _record.currentXp += xpValue;
+    if (_record.currentXp >= _record.targetXp) {
+      _levelUpGlobal();
+    }
+
+    // 2. Mastery XP
+    switch (type) {
+      case StatType.strength:
+        _record.strXp += xpValue;
+        if (_record.strXp >= 100) { _record.strXp -= 100; _record.strength += 1; }
+        break;
+      case StatType.intelligence:
+        _record.intXp += xpValue;
+        if (_record.intXp >= 100) { _record.intXp -= 100; _record.intelligence += 1; }
+        break;
+      case StatType.agility:
+        _record.agiXp += xpValue;
+        if (_record.agiXp >= 100) { _record.agiXp -= 100; _record.agility += 1; }
+        break;
+      case StatType.vitality:
+        _record.vitXp += xpValue;
+        if (_record.vitXp >= 100) { _record.vitXp -= 100; _record.vitality += 1; }
+        break;
+      case StatType.perception:
+        _record.senXp += xpValue;
+        if (_record.senXp >= 100) { _record.senXp -= 100; _record.perception += 1; }
+        break;
+    }
+
+    _savePlayer(); // Saves to database instantly!
+  }
+
+  void _levelUpGlobal() {
+    _record.level += 1;
+    _record.currentXp -= _record.targetXp;
+    _record.targetXp = (_record.targetXp * 1.5).toInt();
+    _record.unspentStatPoints += 1;
+  }
+
+  void grantLevelUpRewards() {
+    if (isLoading) return;
+
+    _record.level += 1;
+    _record.targetXp = (_record.targetXp * 1.5).toInt();
+    
+    _record.strength += 1;
+    _record.intelligence += 1;
+    _record.agility += 1;
+    _record.vitality += 1;
+    _record.perception += 1;
+
+    _savePlayer();
+  }
+  /// Spends an unspent stat point to manually increase a stat
+  void allocatePoint(String stat) {
+    if (isLoading || _record.unspentStatPoints <= 0) return;
+
+    switch (stat) {
+      case 'STR':
+        _record.strength += 1;
+        break;
+      case 'VIT':
+        _record.vitality += 1;
+        break;
+      case 'AGI':
+        _record.agility += 1;
+        break;
+      case 'INT':
+        _record.intelligence += 1;
+        break;
+      case 'SEN':
+        _record.perception += 1;
+        break;
+    }
+    
+    _record.unspentStatPoints -= 1;
+    _savePlayer(); // Boom! Automatically saves the new stat to your database
   }
 }

@@ -6,6 +6,7 @@ import 'package:solo_levelling_app/models/player_record.dart';
 import 'package:solo_levelling_app/player_state.dart';
 import 'main_layout.dart'; // Import the main layout
 import 'models/quest_record.dart';
+import 'package:solo_levelling_app/main_navigation.dart';
 import 'quest_state.dart';
 
 // 1. The main() function is the starting point of every Dart program.
@@ -18,7 +19,7 @@ void main() async {
   
   // 4. Open the Isar database
   final isar = await Isar.open(
-    [PlayerRecordSchema, QuestRecordSchema], // <-- Add QuestRecordSchema here
+    [QuestRecordSchema, PlayerRecordSchema], // <-- Add QuestRecordSchema here
     directory: dir.path,
   );
 
@@ -59,7 +60,7 @@ class SoloLevelingApp extends StatelessWidget {
       ),
       
       // The first screen the user sees
-      home: const MainLayout(), 
+      home: const MainNavigationScreen(), 
     );
   }
 }

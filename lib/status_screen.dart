@@ -2,23 +2,26 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:solo_levelling_app/player_state.dart';
 
-// 1. Upgraded to StatefulWidget so it can remember and change data!
-class StatusScreen extends StatefulWidget {
+class StatusScreen extends StatelessWidget {
   const StatusScreen({super.key});
-
-  @override
-  State<StatusScreen> createState() => _StatusScreenState();
-}
-
-class _StatusScreenState extends State<StatusScreen> {
-  
 
   @override
   Widget build(BuildContext context) {
     final playerState = context.watch<PlayerState>();
+    
+    // 1. Check if the database is still loading!
+    if (playerState.isLoading) {
+      return const Scaffold(
+        backgroundColor: Color(0xFF0A0E17),
+        body: Center(child: CircularProgressIndicator(color: Color(0xFF00E5FF))),
+      );
+    }
+    
     return Scaffold(
+      backgroundColor: const Color(0xFF0A0E17),
       body: SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
+          child: Padding(
           padding: const EdgeInsets.all(20.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -33,9 +36,9 @@ class _StatusScreenState extends State<StatusScreen> {
                 ),
               ),
               const SizedBox(height: 10),
-              const Text(
-                "PLAYER: SUNG JIN-WOO",
-                style: TextStyle(fontSize: 16, color: Colors.white70),
+              Text(
+                "PLAYER: ${playerState.name}", // Pulled from Isar!
+                style: const TextStyle(fontSize: 16, color: Colors.white70),
               ),
               const SizedBox(height: 30),
 
@@ -48,16 +51,16 @@ class _StatusScreenState extends State<StatusScreen> {
                   border: Border.all(color: const Color(0xFF00E5FF).withOpacity(0.3)),
                 ),
                 child: Text(
-                // 2. Inject the dynamic level variable here
-                "Level: ${playerState.level}\nJob: None\nFatigue: 0",
-                  style: TextStyle(fontSize: 18, height: 1.5, color: Colors.white),
+                  // Now showing your actual Rank and XP progress from the database
+                  "Level: ${playerState.level}\nRank: ${playerState.rank}\nXP: ${playerState.currentXp} / ${playerState.targetXp}\nFatigue: 0",
+                  style: const TextStyle(fontSize: 18, height: 1.5, color: Colors.white),
                 ),
               ),
               const SizedBox(height: 40),
               
-              // This text now dynamically reads the availablePoints variable!
+              // 2. Updated to use 'unspentStatPoints'
               Text(
-                "AVAILABLE POINTS: ${playerState.availablePoints}",
+                "AVAILABLE POINTS: ${playerState.unspentStatPoints}",
                 style: const TextStyle(
                   fontSize: 14, 
                   color: Color(0xFF00E5FF), 
@@ -67,43 +70,42 @@ class _StatusScreenState extends State<StatusScreen> {
               ),
               const SizedBox(height: 20),
 
-              // 4. We pass the variables and the function down to our StatBars
+              // 3. Updated all the variables to match your new PlayerState getters
               StatBar(
                 label: "STR", 
-                value: playerState.str, 
-                showAddButton: playerState.availablePoints > 0,
+                value: playerState.strength, 
+                showAddButton: playerState.unspentStatPoints > 0,
                 onAdd: () => playerState.allocatePoint('STR'),
               ),
               StatBar(
                 label: "VIT", 
-                value: playerState.vit, 
-                showAddButton: playerState.availablePoints > 0,
+                value: playerState.vitality, 
+                showAddButton: playerState.unspentStatPoints > 0,
                 onAdd: () => playerState.allocatePoint('VIT'),
               ),
               StatBar(
                 label: "AGI", 
-                value: playerState.agi, 
-                showAddButton: playerState.availablePoints > 0,
+                value: playerState.agility, 
+                showAddButton: playerState.unspentStatPoints > 0,
                 onAdd: () => playerState.allocatePoint('AGI'),
               ),
               StatBar(
                 label: "INT", 
-                value: playerState.intStat, 
-                showAddButton: playerState.availablePoints > 0,
+                value: playerState.intelligence, 
+                showAddButton: playerState.unspentStatPoints > 0,
                 onAdd: () => playerState.allocatePoint('INT'),
               ),
               StatBar(
                 label: "SEN", 
-                value: playerState.sen, 
-                showAddButton: playerState.availablePoints > 0,
+                value: playerState.perception, 
+                showAddButton: playerState.unspentStatPoints > 0,
                 onAdd: () => playerState.allocatePoint('SEN'),
               ),
-
             ],
           ),
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -115,13 +117,13 @@ class StatBar extends StatelessWidget {
   final int value;
   final double maxProgress;
   final bool showAddButton;
-  final VoidCallback? onAdd; // This allows us to pass a function as a parameter!
+  final VoidCallback? onAdd;
 
   const StatBar({
     super.key,
     required this.label,
     required this.value,
-    this.maxProgress = 100,
+    this.maxProgress = 100, // You can increase this if stats go over 100!
     this.showAddButton = false,
     this.onAdd,
   });
@@ -178,8 +180,6 @@ class StatBar extends StatelessWidget {
               ),
             ),
           ),
-          
-          // 5. The Add Button (Only shows if there are available points)
           const SizedBox(width: 10),
           SizedBox(
             width: 32,
@@ -188,9 +188,9 @@ class StatBar extends StatelessWidget {
                 ? IconButton(
                     padding: EdgeInsets.zero,
                     icon: const Icon(Icons.add_box, color: Color(0xFF00E5FF)),
-                    onPressed: onAdd, // Triggers the function passed from above
+                    onPressed: onAdd, 
                   )
-                : const SizedBox.shrink(), // Takes up no space if hidden
+                : const SizedBox.shrink(),
           ),
         ],
       ),

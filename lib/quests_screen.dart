@@ -1,15 +1,9 @@
-import 'dart:ui'; // Needed for the BackdropFilter (blur effect)
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:solo_levelling_app/player_state.dart';
 import 'package:solo_levelling_app/quest_state.dart';
-
-class QuestTask {
-  String title;
-  bool isCompleted;
-
-  QuestTask({required this.title, this.isCompleted = false});
-}
+import 'package:solo_levelling_app/models/quest_record.dart'; // Import the database schema
 
 class QuestsScreen extends StatefulWidget {
   const QuestsScreen({super.key});
@@ -19,43 +13,62 @@ class QuestsScreen extends StatefulWidget {
 }
 
 class _QuestsScreenState extends State<QuestsScreen> {
-  final List<QuestTask> dailyQuests = [
-    QuestTask(title: "100 Push-ups"),
-    QuestTask(title: "100 Sit-ups"),
-    QuestTask(title: "100 Squats"),
-    QuestTask(title: "10km Run"),
-    QuestTask(title: "Code for 2 Hours"),
-  ];
-
-  // 1. A flag to ensure we only show the popup once per day/session
   bool _rewardClaimed = false;
 
-  void _toggleTask(int index) {
-    setState(() {
-      dailyQuests[index].isCompleted = !dailyQuests[index].isCompleted;
-    });
-
-    // 2. Check if ALL tasks are completed
-    // .every() goes through the list and returns true ONLY if every single item matches the condition.
-    bool allDone = dailyQuests.every((task) => task.isCompleted);
-
-    if (allDone && !_rewardClaimed) {
-      _rewardClaimed = true; // Mark as claimed so it doesn't pop up again
-      _showLevelUpDialog();  // Trigger the popup!
+  // Helper for System Colors
+  Color _getStatColor(StatType type) {
+    switch (type) {
+      case StatType.strength: return Colors.orangeAccent;
+      case StatType.intelligence: return const Color(0xFF00E5FF);
+      case StatType.agility: return Colors.purpleAccent;
+      case StatType.vitality: return Colors.lightGreenAccent;
+      case StatType.perception: return Colors.amberAccent;
     }
   }
 
-  // 3. The function that builds and displays our glowing overlay
+  // Helper for System Abbreviations
+  String _getStatAbbreviation(StatType type) {
+    switch (type) {
+      case StatType.strength: return "STR";
+      case StatType.intelligence: return "INT";
+      case StatType.agility: return "AGI";
+      case StatType.vitality: return "VIT";
+      case StatType.perception: return "SEN";
+    }
+  }
+
+  // The bridge between Quests and Player Stats!
+  void _handleTaskToggle(QuestRecord task) async {
+    final questState = context.read<QuestState>();
+    final playerState = context.read<PlayerState>();
+
+    // 1. Toggle the quest in the database
+    await questState.toggleQuest(task);
+
+    // 2. If it was just completed, grant the specific stat points!
+    if (task.isCompleted) {
+      // We will create this method in player_state.dart next!
+      playerState.addStatXp(task.statType, task.xpValue);
+    }
+
+    // 3. Check if ALL tasks are completed for the Grand Daily Reward
+    bool allDone = questState.quests.isNotEmpty && questState.quests.every((q) => q.isCompleted);
+
+    if (allDone && !_rewardClaimed) {
+      _rewardClaimed = true; 
+      _showLevelUpDialog();  
+    }
+  }
+
   void _showLevelUpDialog() {
     showDialog(
       context: context,
-      barrierDismissible: false, // Forces the user to tap the "Accept" button
+      barrierDismissible: false,
       builder: (BuildContext context) {
-        // BackdropFilter blurs everything behind the popup
         return BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
           child: Dialog(
-            backgroundColor: Colors.transparent, // We make the default background invisible
+            backgroundColor: Colors.transparent,
             child: Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
@@ -67,7 +80,7 @@ class _QuestsScreenState extends State<QuestsScreen> {
                 ],
               ),
               child: Column(
-                mainAxisSize: MainAxisSize.min, // Makes the box wrap tightly around its contents
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   const Text(
                     "SYSTEM ALERT",
@@ -80,7 +93,7 @@ class _QuestsScreenState extends State<QuestsScreen> {
                   ),
                   const SizedBox(height: 20),
                   const Text(
-                    "DAILY QUEST COMPLETED!",
+                    "DAILY QUESTS CLEARED!",
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: Colors.white,
@@ -89,8 +102,6 @@ class _QuestsScreenState extends State<QuestsScreen> {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  
-                  // Reward details
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
@@ -102,28 +113,23 @@ class _QuestsScreenState extends State<QuestsScreen> {
                         Text("Rewards:", style: TextStyle(color: Colors.white70)),
                         SizedBox(height: 8),
                         Text("+1 Level", style: TextStyle(color: Color(0xFF00E5FF), fontSize: 18)),
-                        Text("+3 Stat Points", style: TextStyle(color: Color(0xFF00E5FF), fontSize: 18)),
+                        Text("All Stats Up", style: TextStyle(color: Color(0xFF00E5FF), fontSize: 18)),
                       ],
                     ),
                   ),
-                  
                   const SizedBox(height: 30),
-                  
-                  // Accept Button
                   SizedBox(
                     width: double.infinity,
                     height: 50,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF00E5FF),
-                        foregroundColor: Colors.black, // Text color
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(4),
-                        ),
+                        foregroundColor: Colors.black,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
                       ),
                       onPressed: () {
                         context.read<PlayerState>().grantLevelUpRewards();
-                        Navigator.of(context).pop(); // Closes the dialog!
+                        Navigator.of(context).pop();
                       },
                       child: const Text(
                         "ACCEPT",
@@ -139,130 +145,150 @@ class _QuestsScreenState extends State<QuestsScreen> {
       },
     );
   }
-  
+
   @override
   Widget build(BuildContext context) {
-    // TODO: implement build
-    throw UnimplementedError();
-  }
-}
-  @override
-Widget build(BuildContext context) {
-  return Scaffold(
-    body: SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(20.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              "DAILY QUESTS",
-              style: TextStyle(
-                fontSize: 32,
-                letterSpacing: 4.0,
-                color: Color(0xFF00E5FF),
-                shadows: [
-                  Shadow(color: Color(0xFF00E5FF), blurRadius: 10),
-                ],
-              ),
-            ),
-            const SizedBox(height: 20),
+    // Watch the live database via Provider
+    final questState = context.watch<QuestState>();
+    final dailyQuests = questState.quests;
 
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFF2E93).withOpacity(0.1),
-                border: Border.all(color: const Color(0xFFFF2E93)),
-                borderRadius: BorderRadius.circular(4),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFFFF2E93).withOpacity(0.2),
-                    blurRadius: 15,
-                  ),
-                ],
+    return Scaffold(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                "DAILY QUESTS",
+                style: TextStyle(
+                  fontSize: 32,
+                  letterSpacing: 4.0,
+                  color: Color(0xFF00E5FF),
+                  shadows: [Shadow(color: Color(0xFF00E5FF), blurRadius: 10)],
+                ),
               ),
-              child: const Row(
-                children: [
-                  Icon(Icons.warning_amber_rounded,
-                      color: Color(0xFFFF2E93)),
-                  SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      "WARNING: Failure to complete daily quests will result in a penalty zone teleportation.",
-                      style: TextStyle(
-                        color: Color(0xFFFF2E93),
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
+              const SizedBox(height: 20),
+
+              // Penalty Warning Box
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFF2E93).withOpacity(0.1),
+                  border: Border.all(color: const Color(0xFFFF2E93)),
+                  borderRadius: BorderRadius.circular(4),
+                  boxShadow: [
+                    BoxShadow(color: const Color(0xFFFF2E93).withOpacity(0.2), blurRadius: 15),
+                  ],
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.warning_amber_rounded, color: Color(0xFFFF2E93)),
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        "WARNING: Failure to complete daily quests will result in a penalty zone teleportation.",
+                        style: TextStyle(
+                          color: Color(0xFFFF2E93),
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
 
-            const SizedBox(height: 30),
+              const SizedBox(height: 30),
 
-            Expanded(
-              child: Consumer<QuestState>(
-                builder: (context, questState, child) {
-                  final quests = questState.quests;
-
-                  if (quests.isEmpty) {
-                    return const Center(
-                      child: CircularProgressIndicator(
-                        color: Colors.blueAccent,
-                      ),
-                    );
-                  }
-
-                  return ListView.builder(
-                    itemCount: quests.length,
-                    itemBuilder: (context, index) {
-                      final quest = quests[index];
-
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: 12),
+              // Dynamic List of Quests from the Database
+              Expanded(
+                child: ListView.builder(
+                  itemCount: dailyQuests.length,
+                  itemBuilder: (context, index) {
+                    final task = dailyQuests[index];
+                    
+                    return GestureDetector(
+                      onTap: () => _handleTaskToggle(task),
+                      child: Container(
+                        margin: const EdgeInsets.only(bottom: 16),
+                        padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
                           color: const Color(0xFF121A2A),
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
-                            color: quest.isCompleted
-                                ? Colors.green.withOpacity(0.5)
-                                : const Color(0xFF00E5FF).withOpacity(0.3),
+                            color: task.isCompleted ? const Color(0xFF00E5FF) : Colors.white12,
                           ),
                         ),
-                        child: ListTile(
-                          title: Text(
-                            quest.title,
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              decoration: quest.isCompleted
-                                  ? TextDecoration.lineThrough
-                                  : TextDecoration.none,
+                        child: Row(
+                          children: [
+                            // Glowing Checkbox
+                            AnimatedContainer(
+                              duration: const Duration(milliseconds: 300),
+                              width: 24,
+                              height: 24,
+                              decoration: BoxDecoration(
+                                color: task.isCompleted ? const Color(0xFF00E5FF) : Colors.transparent,
+                                border: Border.all(
+                                  color: task.isCompleted ? const Color(0xFF00E5FF) : Colors.white38,
+                                ),
+                                borderRadius: BorderRadius.circular(4),
+                                boxShadow: task.isCompleted
+                                    ? [const BoxShadow(color: Color(0xFF00E5FF), blurRadius: 10)]
+                                    : [],
+                              ),
+                              child: task.isCompleted
+                                  ? const Icon(Icons.check, size: 18, color: Colors.black)
+                                  : null,
                             ),
-                          ),
-                          trailing: Checkbox(
-                            value: quest.isCompleted,
-                            activeColor: Colors.green,
-                            side: const BorderSide(
-                              color: Color(0xFF00E5FF),
+                            const SizedBox(width: 16),
+                            
+                            // Task Details (Title & Stat Badge)
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    task.title,
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      color: task.isCompleted ? Colors.white38 : Colors.white,
+                                      decoration: task.isCompleted ? TextDecoration.lineThrough : TextDecoration.none,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  // The Stat Badge
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: _getStatColor(task.statType).withOpacity(0.15),
+                                      borderRadius: BorderRadius.circular(4),
+                                      border: Border.all(color: _getStatColor(task.statType).withOpacity(0.5), width: 0.8),
+                                    ),
+                                    child: Text(
+                                      "${_getStatAbbreviation(task.statType)} +${task.xpValue} XP",
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: _getStatColor(task.statType),
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                            onChanged: (_) {
-                              questState.toggleQuest(quest);
-                            },
-                          ),
+                          ],
                         ),
-                      );
-                    },
-                  );
-                },
+                      ),
+                    );
+                  },
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

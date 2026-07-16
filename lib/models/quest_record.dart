@@ -1,11 +1,27 @@
 import 'package:isar/isar.dart';
 
-part 'quest_record.g.dart'; // The generated file we will create next
+part 'quest_record.g.dart';
+
+// The 5 core attributes from our System Abstract
+enum StatType {
+  strength,     // STR (Fitness, workouts)
+  intelligence, // INT (Coding, learning)
+  agility,      // AGI (Discipline, punctuality)
+  vitality,     // VIT (Sleep, hydration, recovery)
+  perception,   // SEN (Meditation, deep focus)
+}
 
 @collection
 class QuestRecord {
-  Id id = Isar.autoIncrement; // Auto-generates 1, 2, 3...
-  
+  Id id = Isar.autoIncrement;
+
   late String title;
+  
+  @Index() // Indexing this allows us to query completed/incomplete tasks fast
   bool isCompleted = false;
+
+  @enumerated // Tells Isar to store this enum as its integer index safely
+  late StatType statType;
+
+  late int xpValue; // How much XP this task is worth
 }

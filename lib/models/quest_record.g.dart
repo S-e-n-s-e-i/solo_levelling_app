@@ -22,10 +22,21 @@ const QuestRecordSchema = CollectionSchema(
       name: r'isCompleted',
       type: IsarType.bool,
     ),
-    r'title': PropertySchema(
+    r'statType': PropertySchema(
       id: 1,
+      name: r'statType',
+      type: IsarType.byte,
+      enumMap: _QuestRecordstatTypeEnumValueMap,
+    ),
+    r'title': PropertySchema(
+      id: 2,
       name: r'title',
       type: IsarType.string,
+    ),
+    r'xpValue': PropertySchema(
+      id: 3,
+      name: r'xpValue',
+      type: IsarType.long,
     )
   },
   estimateSize: _questRecordEstimateSize,
@@ -33,7 +44,21 @@ const QuestRecordSchema = CollectionSchema(
   deserialize: _questRecordDeserialize,
   deserializeProp: _questRecordDeserializeProp,
   idName: r'id',
-  indexes: {},
+  indexes: {
+    r'isCompleted': IndexSchema(
+      id: -7936144632215868537,
+      name: r'isCompleted',
+      unique: false,
+      replace: false,
+      properties: [
+        IndexPropertySchema(
+          name: r'isCompleted',
+          type: IndexType.value,
+          caseSensitive: false,
+        )
+      ],
+    )
+  },
   links: {},
   embeddedSchemas: {},
   getId: _questRecordGetId,
@@ -59,7 +84,9 @@ void _questRecordSerialize(
   Map<Type, List<int>> allOffsets,
 ) {
   writer.writeBool(offsets[0], object.isCompleted);
-  writer.writeString(offsets[1], object.title);
+  writer.writeByte(offsets[1], object.statType.index);
+  writer.writeString(offsets[2], object.title);
+  writer.writeLong(offsets[3], object.xpValue);
 }
 
 QuestRecord _questRecordDeserialize(
@@ -71,7 +98,11 @@ QuestRecord _questRecordDeserialize(
   final object = QuestRecord();
   object.id = id;
   object.isCompleted = reader.readBool(offsets[0]);
-  object.title = reader.readString(offsets[1]);
+  object.statType =
+      _QuestRecordstatTypeValueEnumMap[reader.readByteOrNull(offsets[1])] ??
+          StatType.strength;
+  object.title = reader.readString(offsets[2]);
+  object.xpValue = reader.readLong(offsets[3]);
   return object;
 }
 
@@ -85,11 +116,31 @@ P _questRecordDeserializeProp<P>(
     case 0:
       return (reader.readBool(offset)) as P;
     case 1:
+      return (_QuestRecordstatTypeValueEnumMap[reader.readByteOrNull(offset)] ??
+          StatType.strength) as P;
+    case 2:
       return (reader.readString(offset)) as P;
+    case 3:
+      return (reader.readLong(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
   }
 }
+
+const _QuestRecordstatTypeEnumValueMap = {
+  'strength': 0,
+  'intelligence': 1,
+  'agility': 2,
+  'vitality': 3,
+  'perception': 4,
+};
+const _QuestRecordstatTypeValueEnumMap = {
+  0: StatType.strength,
+  1: StatType.intelligence,
+  2: StatType.agility,
+  3: StatType.vitality,
+  4: StatType.perception,
+};
 
 Id _questRecordGetId(QuestRecord object) {
   return object.id;
@@ -109,6 +160,14 @@ extension QuestRecordQueryWhereSort
   QueryBuilder<QuestRecord, QuestRecord, QAfterWhere> anyId() {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(const IdWhereClause.any());
+    });
+  }
+
+  QueryBuilder<QuestRecord, QuestRecord, QAfterWhere> anyIsCompleted() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        const IndexWhereClause.any(indexName: r'isCompleted'),
+      );
     });
   }
 }
@@ -180,6 +239,51 @@ extension QuestRecordQueryWhere
       ));
     });
   }
+
+  QueryBuilder<QuestRecord, QuestRecord, QAfterWhereClause> isCompletedEqualTo(
+      bool isCompleted) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(IndexWhereClause.equalTo(
+        indexName: r'isCompleted',
+        value: [isCompleted],
+      ));
+    });
+  }
+
+  QueryBuilder<QuestRecord, QuestRecord, QAfterWhereClause>
+      isCompletedNotEqualTo(bool isCompleted) {
+    return QueryBuilder.apply(this, (query) {
+      if (query.whereSort == Sort.asc) {
+        return query
+            .addWhereClause(IndexWhereClause.between(
+              indexName: r'isCompleted',
+              lower: [],
+              upper: [isCompleted],
+              includeUpper: false,
+            ))
+            .addWhereClause(IndexWhereClause.between(
+              indexName: r'isCompleted',
+              lower: [isCompleted],
+              includeLower: false,
+              upper: [],
+            ));
+      } else {
+        return query
+            .addWhereClause(IndexWhereClause.between(
+              indexName: r'isCompleted',
+              lower: [isCompleted],
+              includeLower: false,
+              upper: [],
+            ))
+            .addWhereClause(IndexWhereClause.between(
+              indexName: r'isCompleted',
+              lower: [],
+              upper: [isCompleted],
+              includeUpper: false,
+            ));
+      }
+    });
+  }
 }
 
 extension QuestRecordQueryFilter
@@ -243,6 +347,61 @@ extension QuestRecordQueryFilter
       return query.addFilterCondition(FilterCondition.equalTo(
         property: r'isCompleted',
         value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<QuestRecord, QuestRecord, QAfterFilterCondition> statTypeEqualTo(
+      StatType value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'statType',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<QuestRecord, QuestRecord, QAfterFilterCondition>
+      statTypeGreaterThan(
+    StatType value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'statType',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<QuestRecord, QuestRecord, QAfterFilterCondition>
+      statTypeLessThan(
+    StatType value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'statType',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<QuestRecord, QuestRecord, QAfterFilterCondition> statTypeBetween(
+    StatType lower,
+    StatType upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'statType',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
       ));
     });
   }
@@ -378,6 +537,60 @@ extension QuestRecordQueryFilter
       ));
     });
   }
+
+  QueryBuilder<QuestRecord, QuestRecord, QAfterFilterCondition> xpValueEqualTo(
+      int value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'xpValue',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<QuestRecord, QuestRecord, QAfterFilterCondition>
+      xpValueGreaterThan(
+    int value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'xpValue',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<QuestRecord, QuestRecord, QAfterFilterCondition> xpValueLessThan(
+    int value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'xpValue',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<QuestRecord, QuestRecord, QAfterFilterCondition> xpValueBetween(
+    int lower,
+    int upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'xpValue',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+      ));
+    });
+  }
 }
 
 extension QuestRecordQueryObject
@@ -400,6 +613,18 @@ extension QuestRecordQuerySortBy
     });
   }
 
+  QueryBuilder<QuestRecord, QuestRecord, QAfterSortBy> sortByStatType() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'statType', Sort.asc);
+    });
+  }
+
+  QueryBuilder<QuestRecord, QuestRecord, QAfterSortBy> sortByStatTypeDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'statType', Sort.desc);
+    });
+  }
+
   QueryBuilder<QuestRecord, QuestRecord, QAfterSortBy> sortByTitle() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'title', Sort.asc);
@@ -409,6 +634,18 @@ extension QuestRecordQuerySortBy
   QueryBuilder<QuestRecord, QuestRecord, QAfterSortBy> sortByTitleDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'title', Sort.desc);
+    });
+  }
+
+  QueryBuilder<QuestRecord, QuestRecord, QAfterSortBy> sortByXpValue() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'xpValue', Sort.asc);
+    });
+  }
+
+  QueryBuilder<QuestRecord, QuestRecord, QAfterSortBy> sortByXpValueDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'xpValue', Sort.desc);
     });
   }
 }
@@ -439,6 +676,18 @@ extension QuestRecordQuerySortThenBy
     });
   }
 
+  QueryBuilder<QuestRecord, QuestRecord, QAfterSortBy> thenByStatType() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'statType', Sort.asc);
+    });
+  }
+
+  QueryBuilder<QuestRecord, QuestRecord, QAfterSortBy> thenByStatTypeDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'statType', Sort.desc);
+    });
+  }
+
   QueryBuilder<QuestRecord, QuestRecord, QAfterSortBy> thenByTitle() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'title', Sort.asc);
@@ -448,6 +697,18 @@ extension QuestRecordQuerySortThenBy
   QueryBuilder<QuestRecord, QuestRecord, QAfterSortBy> thenByTitleDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'title', Sort.desc);
+    });
+  }
+
+  QueryBuilder<QuestRecord, QuestRecord, QAfterSortBy> thenByXpValue() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'xpValue', Sort.asc);
+    });
+  }
+
+  QueryBuilder<QuestRecord, QuestRecord, QAfterSortBy> thenByXpValueDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'xpValue', Sort.desc);
     });
   }
 }
@@ -460,10 +721,22 @@ extension QuestRecordQueryWhereDistinct
     });
   }
 
+  QueryBuilder<QuestRecord, QuestRecord, QDistinct> distinctByStatType() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'statType');
+    });
+  }
+
   QueryBuilder<QuestRecord, QuestRecord, QDistinct> distinctByTitle(
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'title', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<QuestRecord, QuestRecord, QDistinct> distinctByXpValue() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'xpValue');
     });
   }
 }
@@ -482,9 +755,21 @@ extension QuestRecordQueryProperty
     });
   }
 
+  QueryBuilder<QuestRecord, StatType, QQueryOperations> statTypeProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'statType');
+    });
+  }
+
   QueryBuilder<QuestRecord, String, QQueryOperations> titleProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'title');
+    });
+  }
+
+  QueryBuilder<QuestRecord, int, QQueryOperations> xpValueProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'xpValue');
     });
   }
 }

@@ -1,21 +1,30 @@
 import 'package:isar/isar.dart';
 
-// 1. This tells Isar to generate database code for this specific file.
-part 'player_record.g.dart'; // Don't worry if this shows a red error right now!
+part 'player_record.g.dart';
 
-// 2. The @collection annotation tells Isar that this is a database table.
 @collection
 class PlayerRecord {
-  // 3. Every Isar collection MUST have an ID. autoIncrement handles this automatically.
-  Id id = Isar.autoIncrement;
+  // We will force this to always be ID 1, since there is only one player.
+  Id id = 1; 
 
-  // The fields we want to save
-  int level = 1;
-  int availablePoints = 0;
+  String name = "Sung Jin-Woo";
+  String rank = "E-Rank";
   
-  int str = 10;
-  int vit = 10;
-  int agi = 10;
-  int intStat = 10;
-  int sen = 10;
+  int level = 1;
+  int currentXp = 0;
+  int targetXp = 100;
+  int unspentStatPoints = 0;
+
+  int strength = 10;
+  int intelligence = 10;
+  int agility = 10;
+  int vitality = 10;
+  int perception = 10;
+
+  // Internal Mastery Trackers
+  int strXp = 0;
+  int intXp = 0;
+  int agiXp = 0;
+  int vitXp = 0;
+  int senXp = 0;
 }
