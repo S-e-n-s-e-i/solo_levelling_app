@@ -28,18 +28,21 @@ class QuestState extends ChangeNotifier {
   }
 
   // 2. Add custom quests with custom stats and XP
-  Future<void> addQuest(String title, StatType statType, int xpValue) async {
+  // Add this inside your QuestState class!
+  Future<void> addQuest(String title, StatType statType, int xpReward) async {
     final newQuest = QuestRecord()
       ..title = title
       ..statType = statType
-      ..xpValue = xpValue
+      ..xpValue = xpReward
       ..isCompleted = false;
-    
+
     await isar.writeTxn(() async {
       await isar.questRecords.put(newQuest);
     });
     
-    await _loadQuests();
+    // Refresh the list after adding
+    await _loadQuests(); // Assuming you have a loadQuests() method, or just update your local list
+    notifyListeners();
   }
 
   // 3. Toggle completions

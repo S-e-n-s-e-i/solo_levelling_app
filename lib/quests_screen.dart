@@ -146,6 +146,123 @@ class _QuestsScreenState extends State<QuestsScreen> {
     );
   }
 
+  void _showAddQuestDialog(BuildContext context) {
+    final TextEditingController titleController = TextEditingController();
+    StatType selectedStat = StatType.strength;
+    int xpReward = 15; // Default XP
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
+              child: Dialog(
+                backgroundColor: const Color(0xFF121A2A),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  side: const BorderSide(color: Color(0xFF00E5FF), width: 1),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(20.0),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        "NEW SYSTEM QUEST",
+                        style: TextStyle(
+                          color: Color(0xFF00E5FF),
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 2,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      // Text Input for Quest Name
+                      TextField(
+                        controller: titleController,
+                        style: const TextStyle(color: Colors.white),
+                        decoration: InputDecoration(
+                          hintText: "e.g. Study for KTU exams, 100 Pushups...",
+                          hintStyle: const TextStyle(color: Colors.white38),
+                          enabledBorder: const UnderlineInputBorder(
+                            borderSide: BorderSide(color: Colors.white24),
+                          ),
+                          focusedBorder: const UnderlineInputBorder(
+                            borderSide: BorderSide(color: Color(0xFF00E5FF)),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      const Text("TARGET STAT:", style: TextStyle(color: Colors.white70, fontSize: 12)),
+                      const SizedBox(height: 10),
+                      // Dropdown to select the Stat
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
+                          color: Colors.black45,
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(color: Colors.white12),
+                        ),
+                        child: DropdownButtonHideUnderline(
+                          child: DropdownButton<StatType>(
+                            value: selectedStat,
+                            dropdownColor: const Color(0xFF121A2A),
+                            icon: const Icon(Icons.arrow_drop_down, color: Color(0xFF00E5FF)),
+                            isExpanded: true,
+                            style: const TextStyle(color: Colors.white, fontSize: 16),
+                            onChanged: (StatType? newValue) {
+                              if (newValue != null) {
+                                setDialogState(() => selectedStat = newValue);
+                              }
+                            },
+                            items: StatType.values.map<DropdownMenuItem<StatType>>((StatType value) {
+                              return DropdownMenuItem<StatType>(
+                                value: value,
+                                child: Text(value.name.toUpperCase()),
+                              );
+                            }).toList(),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 30),
+                      // Add Button
+                      SizedBox(
+                        width: double.infinity,
+                        height: 45,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF00E5FF).withOpacity(0.1),
+                            foregroundColor: const Color(0xFF00E5FF),
+                            side: const BorderSide(color: Color(0xFF00E5FF)),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                          ),
+                          onPressed: () {
+                            if (titleController.text.isNotEmpty) {
+                              context.read<QuestState>().addQuest(
+                                titleController.text, 
+                                selectedStat, 
+                                xpReward,
+                              );
+                              Navigator.pop(context);
+                            }
+                          },
+                          child: const Text("ISSUE QUEST", style: TextStyle(letterSpacing: 2, fontWeight: FontWeight.bold)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // Watch the live database via Provider
@@ -289,6 +406,15 @@ class _QuestsScreenState extends State<QuestsScreen> {
           ),
         ),
       ),
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: const Color(0xFF00E5FF).withOpacity(0.2),
+        shape: RoundedRectangleBorder(
+          side: const BorderSide(color: Color(0xFF00E5FF)),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        onPressed: () => _showAddQuestDialog(context),
+        child: const Icon(Icons.add, color: Color(0xFF00E5FF)),
+    )
     );
   }
 }
