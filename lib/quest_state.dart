@@ -54,4 +54,5 @@ class QuestState extends ChangeNotifier {
       await isar.questRecords.put(quest);
     });
   }
+  
 }
