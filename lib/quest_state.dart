@@ -54,5 +54,12 @@ class QuestState extends ChangeNotifier {
       await isar.questRecords.put(quest);
     });
   }
-  
+  // ---> PASTE THIS NEW FUNCTION <---
+  Future<void> deleteQuest(int id) async {
+    await isar.writeTxn(() async {
+      await isar.questRecords.delete(id);
+    });
+    // This forces the UI to redraw without the deleted item
+    await _loadQuests(); 
+  }
 }
