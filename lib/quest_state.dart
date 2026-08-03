@@ -1,14 +1,51 @@
 import 'package:flutter/material.dart';
 import 'package:isar/isar.dart';
 import 'models/quest_record.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class QuestState extends ChangeNotifier {
   final Isar isar;
   List<QuestRecord> quests = [];
 
+  // 1. The Synchronous Constructor
   QuestState({required this.isar}) {
-    _loadQuests();
+    // Fire off the async pipeline
+    _initialize();
   }
+
+  // 2. The Asynchronous Pipeline
+  Future<void> _initialize() async {
+    // First: Check the clock and wipe the DB if it's a new day
+    await checkDailyReset(); 
+    
+    // Second: Now that the dust has settled, load the quests into the UI
+    // (If the DB was wiped, this will automatically seed your defaults!)
+    await _loadQuests();     
+  }
+
+  Future<void> checkDailyReset() async {
+  final prefs = await SharedPreferences.getInstance();
+  final lastLoginDate = prefs.getString('last_login_date');
+  
+  // Get today's date formatted as a simple string (e.g., "2026-08-03")
+  final now = DateTime.now();
+  final todayStr = "${now.year}-${now.month}-${now.day}";
+
+  // If there is no saved date (first launch) or the dates don't match (new day)
+  if (lastLoginDate != todayStr) {
+    
+    // 1. The clock has struck midnight. Wipe the current quests.
+    await isar.writeTxn(() async {
+      await isar.questRecords.clear(); 
+    });
+
+    // 3. Update the timestamp to today
+    await prefs.setString('last_login_date', todayStr);
+    
+    // 4. Refresh the UI
+    await _loadQuests();
+  }
+}
 
   // 1. Load all quests from Isar
   Future<void> _loadQuests() async {
