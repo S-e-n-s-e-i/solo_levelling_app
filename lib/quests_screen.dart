@@ -1,9 +1,10 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'dart:ui';
 import 'package:provider/provider.dart';
+
 import 'package:solo_levelling_app/player_state.dart';
 import 'package:solo_levelling_app/quest_state.dart';
-import 'package:solo_levelling_app/models/quest_record.dart'; // Import the database schema
+import 'package:solo_levelling_app/models/quest_record.dart'; 
 
 class QuestsScreen extends StatefulWidget {
   const QuestsScreen({super.key});
@@ -47,7 +48,6 @@ class _QuestsScreenState extends State<QuestsScreen> {
 
     // 2. If it was just completed, grant the specific stat points!
     if (task.isCompleted) {
-      // We will create this method in player_state.dart next!
       playerState.addStatXp(task.statType, task.xpValue);
     }
 
@@ -55,7 +55,7 @@ class _QuestsScreenState extends State<QuestsScreen> {
     bool allDone = questState.quests.isNotEmpty && questState.quests.every((q) => q.isCompleted);
 
     if (allDone && !_rewardClaimed) {
-      _rewardClaimed = true; 
+      _rewardClaimed = true;
       _showLevelUpDialog();  
     }
   }
@@ -180,17 +180,16 @@ class _QuestsScreenState extends State<QuestsScreen> {
                         ),
                       ),
                       const SizedBox(height: 20),
-                      // Text Input for Quest Name
                       TextField(
                         controller: titleController,
                         style: const TextStyle(color: Colors.white),
-                        decoration: InputDecoration(
-                          hintText: "e.g. Study for KTU exams, 100 Pushups...",
-                          hintStyle: const TextStyle(color: Colors.white38),
-                          enabledBorder: const UnderlineInputBorder(
+                        decoration: const InputDecoration(
+                          hintText: "e.g. Study for exams, 100 Pushups...",
+                          hintStyle: TextStyle(color: Colors.white38),
+                          enabledBorder: UnderlineInputBorder(
                             borderSide: BorderSide(color: Colors.white24),
                           ),
-                          focusedBorder: const UnderlineInputBorder(
+                          focusedBorder: UnderlineInputBorder(
                             borderSide: BorderSide(color: Color(0xFF00E5FF)),
                           ),
                         ),
@@ -198,7 +197,6 @@ class _QuestsScreenState extends State<QuestsScreen> {
                       const SizedBox(height: 24),
                       const Text("TARGET STAT:", style: TextStyle(color: Colors.white70, fontSize: 12)),
                       const SizedBox(height: 10),
-                      // Dropdown to select the Stat
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         decoration: BoxDecoration(
@@ -228,7 +226,6 @@ class _QuestsScreenState extends State<QuestsScreen> {
                         ),
                       ),
                       const SizedBox(height: 30),
-                      // Add Button
                       SizedBox(
                         width: double.infinity,
                         height: 45,
@@ -242,8 +239,8 @@ class _QuestsScreenState extends State<QuestsScreen> {
                           onPressed: () {
                             if (titleController.text.isNotEmpty) {
                               context.read<QuestState>().addQuest(
-                                titleController.text, 
-                                selectedStat, 
+                                titleController.text,
+                                selectedStat,
                                 xpReward,
                               );
                               Navigator.pop(context);
@@ -286,7 +283,6 @@ class _QuestsScreenState extends State<QuestsScreen> {
                 ),
               ),
               const SizedBox(height: 20),
-
               // Penalty Warning Box
               Container(
                 width: double.infinity,
@@ -316,7 +312,6 @@ class _QuestsScreenState extends State<QuestsScreen> {
                   ],
                 ),
               ),
-
               const SizedBox(height: 30),
 
               // Dynamic List of Quests from the Database
@@ -324,78 +319,91 @@ class _QuestsScreenState extends State<QuestsScreen> {
                 child: ListView.builder(
                   itemCount: dailyQuests.length,
                   itemBuilder: (context, index) {
-                    final task = dailyQuests[index];
+                    final task = dailyQuests[index]; 
                     
-                    return GestureDetector(
-                      onTap: () => _handleTaskToggle(task),
-                      child: Container(
-                        margin: const EdgeInsets.only(bottom: 16),
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF121A2A),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: task.isCompleted ? const Color(0xFF00E5FF) : Colors.white12,
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            // Glowing Checkbox
-                            AnimatedContainer(
-                              duration: const Duration(milliseconds: 300),
-                              width: 24,
-                              height: 24,
-                              decoration: BoxDecoration(
-                                color: task.isCompleted ? const Color(0xFF00E5FF) : Colors.transparent,
-                                border: Border.all(
-                                  color: task.isCompleted ? const Color(0xFF00E5FF) : Colors.white38,
-                                ),
-                                borderRadius: BorderRadius.circular(4),
-                                boxShadow: task.isCompleted
-                                    ? [const BoxShadow(color: Color(0xFF00E5FF), blurRadius: 10)]
-                                    : [],
-                              ),
-                              child: task.isCompleted
-                                  ? const Icon(Icons.check, size: 18, color: Colors.black)
-                                  : null,
+                    return Dismissible(
+                      key: Key(task.id.toString()), // Using task.id here
+                      direction: DismissDirection.endToStart,
+                      background: Container(
+                        color: Colors.red.withOpacity(0.8), 
+                        alignment: Alignment.centerRight,
+                        padding: const EdgeInsets.only(right: 20.0),
+                        child: const Icon(Icons.delete_sweep, color: Colors.white, size: 30),
+                      ),
+                      onDismissed: (direction) {
+                        context.read<QuestState>().deleteQuest(task.id); // Using task.id here
+                      },
+                      child: GestureDetector(
+                        onTap: () => _handleTaskToggle(task),
+                        child: Container(
+                          margin: const EdgeInsets.only(bottom: 16),
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF121A2A),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: task.isCompleted ? const Color(0xFF00E5FF) : Colors.white12,
                             ),
-                            const SizedBox(width: 16),
-                            
-                            // Task Details (Title & Stat Badge)
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    task.title,
-                                    style: TextStyle(
-                                      fontSize: 18,
-                                      color: task.isCompleted ? Colors.white38 : Colors.white,
-                                      decoration: task.isCompleted ? TextDecoration.lineThrough : TextDecoration.none,
-                                    ),
+                          ),
+                          child: Row(
+                            children: [
+                              // Glowing Checkbox
+                              AnimatedContainer(
+                                duration: const Duration(milliseconds: 300),
+                                width: 24,
+                                height: 24,
+                                decoration: BoxDecoration(
+                                  color: task.isCompleted ? const Color(0xFF00E5FF) : Colors.transparent,
+                                  border: Border.all(
+                                    color: task.isCompleted ? const Color(0xFF00E5FF) : Colors.white38,
                                   ),
-                                  const SizedBox(height: 6),
-                                  // The Stat Badge
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: _getStatColor(task.statType).withOpacity(0.15),
-                                      borderRadius: BorderRadius.circular(4),
-                                      border: Border.all(color: _getStatColor(task.statType).withOpacity(0.5), width: 0.8),
-                                    ),
-                                    child: Text(
-                                      "${_getStatAbbreviation(task.statType)} +${task.xpValue} XP",
+                                  borderRadius: BorderRadius.circular(4),
+                                  boxShadow: task.isCompleted
+                                      ? [const BoxShadow(color: Color(0xFF00E5FF), blurRadius: 10)]
+                                      : [],
+                                ),
+                                child: task.isCompleted
+                                    ? const Icon(Icons.check, size: 18, color: Colors.black)
+                                    : null,
+                              ),
+                              const SizedBox(width: 16),
+                              
+                              // Task Details (Title & Stat Badge)
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      task.title,
                                       style: TextStyle(
-                                        fontSize: 11,
-                                        color: _getStatColor(task.statType),
-                                        fontWeight: FontWeight.bold,
+                                        fontSize: 18,
+                                        color: task.isCompleted ? Colors.white38 : Colors.white,
+                                        decoration: task.isCompleted ? TextDecoration.lineThrough : TextDecoration.none,
                                       ),
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(height: 6),
+                                    // The Stat Badge
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: _getStatColor(task.statType).withOpacity(0.15),
+                                        borderRadius: BorderRadius.circular(4),
+                                        border: Border.all(color: _getStatColor(task.statType).withOpacity(0.5), width: 0.8),
+                                      ),
+                                      child: Text(
+                                        "${_getStatAbbreviation(task.statType)} +${task.xpValue} XP",
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          color: _getStatColor(task.statType),
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     );
@@ -414,7 +422,7 @@ class _QuestsScreenState extends State<QuestsScreen> {
         ),
         onPressed: () => _showAddQuestDialog(context),
         child: const Icon(Icons.add, color: Color(0xFF00E5FF)),
-    )
+      )
     );
   }
 }
