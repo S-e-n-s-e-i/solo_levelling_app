@@ -7,6 +7,8 @@ class QuestState extends ChangeNotifier {
   final Isar isar;
   List<QuestRecord> quests = [];
 
+  bool _isInPenalty = false;
+  bool get isInPenalty => _isInPenalty;
   // 1. The Synchronous Constructor
   QuestState({required this.isar}) {
     // Fire off the async pipeline
@@ -15,11 +17,17 @@ class QuestState extends ChangeNotifier {
 
   // 2. The Asynchronous Pipeline
   Future<void> _initialize() async {
-    // First: Check the clock and wipe the DB if it's a new day
+    // 1. Read the penalty flag immediately on boot
+    final prefs = await SharedPreferences.getInstance();
+    _isInPenalty = prefs.getBool('is_in_penalty') ?? false;
+
+    // 2. Run the midnight check (which might trigger a NEW penalty)
     await checkDailyReset(); 
-    
-    // Second: Now that the dust has settled, load the quests into the UI
-    // (If the DB was wiped, this will automatically seed your defaults!)
+
+    // 3. Re-read the penalty flag just in case the midnight check changed it
+    _isInPenalty = prefs.getBool('is_in_penalty') ?? false;
+
+    // 4. Load UI data
     await _loadQuests();     
   }
 
@@ -33,7 +41,32 @@ class QuestState extends ChangeNotifier {
 
   // If there is no saved date (first launch) or the dates don't match (new day)
   if (lastLoginDate != todayStr) {
-    
+
+      // If lastLoginDate is not null, it means they played before. 
+      // Let's check if they left anything unfinished yesterday.
+      if (lastLoginDate != null) {
+        final yesterdayQuests = await isar.questRecords.where().findAll();
+        
+        // ---> THE UPGRADED AUDIT <---
+        // 1. Find the specific quest that was failed
+        final failedQuest = yesterdayQuests.firstWhere(
+          (quest) => quest.isCompleted == false,
+          
+          // 2. The Fallback
+          orElse: () => QuestRecord()..title = 'SAFE',
+        );
+        
+        // 3. The New Trap
+        if (failedQuest.title != 'SAFE') {
+          await prefs.setBool('is_in_penalty', true);
+          
+          // 4. Save the specific stat that failed
+          await prefs.setString('penalty_stat', failedQuest.statType.name);
+        }
+      }
+      
+  
+      // ---> END AUDIT PHASE <---
     // 1. The clock has struck midnight. Wipe the current quests.
     await isar.writeTxn(() async {
       await isar.questRecords.clear(); 
@@ -46,6 +79,20 @@ class QuestState extends ChangeNotifier {
     await _loadQuests();
   }
 }
+    // ---> THE ESCAPE METHOD <---
+  Future<void> escapePenalty() async {
+    final prefs = await SharedPreferences.getInstance();
+    
+    // 1. Wipe the locks from device storage
+    await prefs.remove('is_in_penalty');
+    await prefs.remove('penalty_stat');
+    
+    // 2. Update the active RAM state
+    _isInPenalty = false;
+    
+    // 3. Blast the signal to the UI to teleport out
+    notifyListeners(); 
+  }
 
   // 1. Load all quests from Isar
   Future<void> _loadQuests() async {

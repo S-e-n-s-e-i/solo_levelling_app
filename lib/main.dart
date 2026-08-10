@@ -4,9 +4,11 @@ import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:solo_levelling_app/models/player_record.dart';
 import 'package:solo_levelling_app/player_state.dart';
-import 'models/quest_record.dart';
+import 'package:solo_levelling_app/quests_screen.dart';
+import 'package:solo_levelling_app/penalty_screen.dart';
+import 'package:solo_levelling_app/models/quest_record.dart';
 import 'package:solo_levelling_app/main_navigation.dart';
-import 'quest_state.dart';
+import 'package:solo_levelling_app/quest_state.dart';
 
 // 1. The main() function is the starting point of every Dart program.
 void main() async {
@@ -59,7 +61,18 @@ class SoloLevelingApp extends StatelessWidget {
       ),
       
       // The first screen the user sees
-      home: const MainNavigationScreen(), 
+      // Inside your main build method where you define your app's home screen:
+
+home: Consumer<QuestState>(
+  builder: (context, questState, child) {
+    // The Interceptor Logic
+    if (questState.isInPenalty) {
+      return const PenaltyScreen(); // Trap them here
+    } else {
+      return const MainNavigationScreen(); // Normal app behavior
+    }
+  },
+),
     );
   }
 }
