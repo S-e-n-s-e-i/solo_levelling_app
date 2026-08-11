@@ -49,49 +49,43 @@ class QuestState extends ChangeNotifier {
         
         // ---> THE UPGRADED AUDIT <---
         // 1. Find the specific quest that was failed
-        final failedQuest = yesterdayQuests.firstWhere(
-          (quest) => quest.isCompleted == false,
-          
-          // 2. The Fallback
-          orElse: () => QuestRecord()..title = 'SAFE',
-        );
+        final failedQuests = yesterdayQuests.where((quest) => !quest.isCompleted).toList();
         
-        // 3. The New Trap
-        if (failedQuest.title != 'SAFE') {
+        if (failedQuests.isNotEmpty) {
+          // 2. Transform into unique stat names using Set deduplication
+          final List<String> failedStats = failedQuests
+              .map((quest) => quest.statType.name)
+              .toSet()
+              .toList();
+
+          // 3. Persist the array and trap flag to local storage
           await prefs.setBool('is_in_penalty', true);
-          
-          // 4. Save the specific stat that failed
-          await prefs.setString('penalty_stat', failedQuest.statType.name);
+          await prefs.setStringList('penalty_stats', failedStats);
         }
       }
-      
-  
-      // ---> END AUDIT PHASE <---
-    // 1. The clock has struck midnight. Wipe the current quests.
-    await isar.writeTxn(() async {
-      await isar.questRecords.clear(); 
-    });
 
-    // 3. Update the timestamp to today
-    await prefs.setString('last_login_date', todayStr);
-    
-    // 4. Refresh the UI
-    await _loadQuests();
+      // Clear yesterday's records and re-seed for today
+      await isar.writeTxn(() async {
+        await isar.questRecords.clear(); 
+      });
+
+      await prefs.setString('last_login_date', todayStr);
+      await _loadQuests();
+    }
   }
-}
+        
+        
     // ---> THE ESCAPE METHOD <---
   Future<void> escapePenalty() async {
     final prefs = await SharedPreferences.getInstance();
-    
-    // 1. Wipe the locks from device storage
+
+    // Wipe all persistent penalty keys from Android XML storage
     await prefs.remove('is_in_penalty');
-    await prefs.remove('penalty_stat');
-    
-    // 2. Update the active RAM state
+    await prefs.remove('penalty_stats');
+    await prefs.remove('penalty_stat'); // Cleans up legacy single-stat key if present
+
     _isInPenalty = false;
-    
-    // 3. Blast the signal to the UI to teleport out
-    notifyListeners(); 
+    notifyListeners();
   }
 
   // 1. Load all quests from Isar
