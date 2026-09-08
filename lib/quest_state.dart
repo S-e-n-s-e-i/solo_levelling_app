@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:isar/isar.dart';
 import 'models/quest_record.dart';
+import 'models/quest_template.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class QuestState extends ChangeNotifier {
@@ -31,6 +32,7 @@ class QuestState extends ChangeNotifier {
     await _loadQuests();     
   }
 
+  
   Future<void> checkDailyReset() async {
   final prefs = await SharedPreferences.getInstance();
   final lastLoginDate = prefs.getString('last_login_date');
@@ -91,17 +93,6 @@ class QuestState extends ChangeNotifier {
   // 1. Load all quests from Isar
   Future<void> _loadQuests() async {
     quests = await isar.questRecords.where().findAll();
-    
-    // If empty, seed our new stat-based daily quest list
-    if (quests.isEmpty) {
-      await addQuest("100 Push-ups", StatType.strength, 15);
-      await addQuest("Write Flutter Code for 1 hour", StatType.intelligence, 25);
-      await addQuest("Wake up immediately at alarm", StatType.agility, 10);
-      await addQuest("Drink 3L of water", StatType.vitality, 10);
-      await addQuest("10 minutes of deep meditation", StatType.perception, 15);
-      
-      quests = await isar.questRecords.where().findAll();
-    }
     notifyListeners();
   }
 
@@ -112,7 +103,8 @@ class QuestState extends ChangeNotifier {
       ..title = title
       ..statType = statType
       ..xpValue = xpReward
-      ..isCompleted = false;
+      ..isCompleted = false
+      ..dateCreated = DateTime.now();
 
     await isar.writeTxn(() async {
       await isar.questRecords.put(newQuest);

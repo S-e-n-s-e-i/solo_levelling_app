@@ -9,7 +9,7 @@ import 'package:solo_levelling_app/penalty_screen.dart';
 import 'package:solo_levelling_app/models/quest_record.dart';
 import 'package:solo_levelling_app/main_navigation.dart';
 import 'package:solo_levelling_app/quest_state.dart';
-
+import 'package:solo_levelling_app/models/quest_template.dart';
 // 1. The main() function is the starting point of every Dart program.
 void main() async {
   // 2. Ensures the Flutter engine is fully running before we try to access the phone's file system.
@@ -20,7 +20,7 @@ void main() async {
   
   // 4. Open the Isar database
   final isar = await Isar.open(
-    [QuestRecordSchema, PlayerRecordSchema], // <-- Add QuestRecordSchema here
+    [QuestRecordSchema, PlayerRecordSchema, QuestTemplateSchema], // <-- Add all required schemas here
     directory: dir.path,
   );
 

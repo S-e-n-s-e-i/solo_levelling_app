@@ -17,24 +17,34 @@ const QuestRecordSchema = CollectionSchema(
   name: r'QuestRecord',
   id: 6582276728066506476,
   properties: {
-    r'isCompleted': PropertySchema(
+    r'dateCreated': PropertySchema(
       id: 0,
+      name: r'dateCreated',
+      type: IsarType.dateTime,
+    ),
+    r'isCompleted': PropertySchema(
+      id: 1,
       name: r'isCompleted',
       type: IsarType.bool,
     ),
     r'statType': PropertySchema(
-      id: 1,
+      id: 2,
       name: r'statType',
       type: IsarType.byte,
       enumMap: _QuestRecordstatTypeEnumValueMap,
     ),
+    r'templateId': PropertySchema(
+      id: 3,
+      name: r'templateId',
+      type: IsarType.long,
+    ),
     r'title': PropertySchema(
-      id: 2,
+      id: 4,
       name: r'title',
       type: IsarType.string,
     ),
     r'xpValue': PropertySchema(
-      id: 3,
+      id: 5,
       name: r'xpValue',
       type: IsarType.long,
     )
@@ -83,10 +93,12 @@ void _questRecordSerialize(
   List<int> offsets,
   Map<Type, List<int>> allOffsets,
 ) {
-  writer.writeBool(offsets[0], object.isCompleted);
-  writer.writeByte(offsets[1], object.statType.index);
-  writer.writeString(offsets[2], object.title);
-  writer.writeLong(offsets[3], object.xpValue);
+  writer.writeDateTime(offsets[0], object.dateCreated);
+  writer.writeBool(offsets[1], object.isCompleted);
+  writer.writeByte(offsets[2], object.statType.index);
+  writer.writeLong(offsets[3], object.templateId);
+  writer.writeString(offsets[4], object.title);
+  writer.writeLong(offsets[5], object.xpValue);
 }
 
 QuestRecord _questRecordDeserialize(
@@ -96,13 +108,15 @@ QuestRecord _questRecordDeserialize(
   Map<Type, List<int>> allOffsets,
 ) {
   final object = QuestRecord();
+  object.dateCreated = reader.readDateTime(offsets[0]);
   object.id = id;
-  object.isCompleted = reader.readBool(offsets[0]);
+  object.isCompleted = reader.readBool(offsets[1]);
   object.statType =
-      _QuestRecordstatTypeValueEnumMap[reader.readByteOrNull(offsets[1])] ??
+      _QuestRecordstatTypeValueEnumMap[reader.readByteOrNull(offsets[2])] ??
           StatType.strength;
-  object.title = reader.readString(offsets[2]);
-  object.xpValue = reader.readLong(offsets[3]);
+  object.templateId = reader.readLongOrNull(offsets[3]);
+  object.title = reader.readString(offsets[4]);
+  object.xpValue = reader.readLong(offsets[5]);
   return object;
 }
 
@@ -114,13 +128,17 @@ P _questRecordDeserializeProp<P>(
 ) {
   switch (propertyId) {
     case 0:
-      return (reader.readBool(offset)) as P;
+      return (reader.readDateTime(offset)) as P;
     case 1:
+      return (reader.readBool(offset)) as P;
+    case 2:
       return (_QuestRecordstatTypeValueEnumMap[reader.readByteOrNull(offset)] ??
           StatType.strength) as P;
-    case 2:
-      return (reader.readString(offset)) as P;
     case 3:
+      return (reader.readLongOrNull(offset)) as P;
+    case 4:
+      return (reader.readString(offset)) as P;
+    case 5:
       return (reader.readLong(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -288,6 +306,62 @@ extension QuestRecordQueryWhere
 
 extension QuestRecordQueryFilter
     on QueryBuilder<QuestRecord, QuestRecord, QFilterCondition> {
+  QueryBuilder<QuestRecord, QuestRecord, QAfterFilterCondition>
+      dateCreatedEqualTo(DateTime value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'dateCreated',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<QuestRecord, QuestRecord, QAfterFilterCondition>
+      dateCreatedGreaterThan(
+    DateTime value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'dateCreated',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<QuestRecord, QuestRecord, QAfterFilterCondition>
+      dateCreatedLessThan(
+    DateTime value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'dateCreated',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<QuestRecord, QuestRecord, QAfterFilterCondition>
+      dateCreatedBetween(
+    DateTime lower,
+    DateTime upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'dateCreated',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+      ));
+    });
+  }
+
   QueryBuilder<QuestRecord, QuestRecord, QAfterFilterCondition> idEqualTo(
       Id value) {
     return QueryBuilder.apply(this, (query) {
@@ -398,6 +472,80 @@ extension QuestRecordQueryFilter
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.between(
         property: r'statType',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+      ));
+    });
+  }
+
+  QueryBuilder<QuestRecord, QuestRecord, QAfterFilterCondition>
+      templateIdIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'templateId',
+      ));
+    });
+  }
+
+  QueryBuilder<QuestRecord, QuestRecord, QAfterFilterCondition>
+      templateIdIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'templateId',
+      ));
+    });
+  }
+
+  QueryBuilder<QuestRecord, QuestRecord, QAfterFilterCondition>
+      templateIdEqualTo(int? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'templateId',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<QuestRecord, QuestRecord, QAfterFilterCondition>
+      templateIdGreaterThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'templateId',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<QuestRecord, QuestRecord, QAfterFilterCondition>
+      templateIdLessThan(
+    int? value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'templateId',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<QuestRecord, QuestRecord, QAfterFilterCondition>
+      templateIdBetween(
+    int? lower,
+    int? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'templateId',
         lower: lower,
         includeLower: includeLower,
         upper: upper,
@@ -601,6 +749,18 @@ extension QuestRecordQueryLinks
 
 extension QuestRecordQuerySortBy
     on QueryBuilder<QuestRecord, QuestRecord, QSortBy> {
+  QueryBuilder<QuestRecord, QuestRecord, QAfterSortBy> sortByDateCreated() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'dateCreated', Sort.asc);
+    });
+  }
+
+  QueryBuilder<QuestRecord, QuestRecord, QAfterSortBy> sortByDateCreatedDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'dateCreated', Sort.desc);
+    });
+  }
+
   QueryBuilder<QuestRecord, QuestRecord, QAfterSortBy> sortByIsCompleted() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'isCompleted', Sort.asc);
@@ -622,6 +782,18 @@ extension QuestRecordQuerySortBy
   QueryBuilder<QuestRecord, QuestRecord, QAfterSortBy> sortByStatTypeDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'statType', Sort.desc);
+    });
+  }
+
+  QueryBuilder<QuestRecord, QuestRecord, QAfterSortBy> sortByTemplateId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'templateId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<QuestRecord, QuestRecord, QAfterSortBy> sortByTemplateIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'templateId', Sort.desc);
     });
   }
 
@@ -652,6 +824,18 @@ extension QuestRecordQuerySortBy
 
 extension QuestRecordQuerySortThenBy
     on QueryBuilder<QuestRecord, QuestRecord, QSortThenBy> {
+  QueryBuilder<QuestRecord, QuestRecord, QAfterSortBy> thenByDateCreated() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'dateCreated', Sort.asc);
+    });
+  }
+
+  QueryBuilder<QuestRecord, QuestRecord, QAfterSortBy> thenByDateCreatedDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'dateCreated', Sort.desc);
+    });
+  }
+
   QueryBuilder<QuestRecord, QuestRecord, QAfterSortBy> thenById() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'id', Sort.asc);
@@ -688,6 +872,18 @@ extension QuestRecordQuerySortThenBy
     });
   }
 
+  QueryBuilder<QuestRecord, QuestRecord, QAfterSortBy> thenByTemplateId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'templateId', Sort.asc);
+    });
+  }
+
+  QueryBuilder<QuestRecord, QuestRecord, QAfterSortBy> thenByTemplateIdDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'templateId', Sort.desc);
+    });
+  }
+
   QueryBuilder<QuestRecord, QuestRecord, QAfterSortBy> thenByTitle() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'title', Sort.asc);
@@ -715,6 +911,12 @@ extension QuestRecordQuerySortThenBy
 
 extension QuestRecordQueryWhereDistinct
     on QueryBuilder<QuestRecord, QuestRecord, QDistinct> {
+  QueryBuilder<QuestRecord, QuestRecord, QDistinct> distinctByDateCreated() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'dateCreated');
+    });
+  }
+
   QueryBuilder<QuestRecord, QuestRecord, QDistinct> distinctByIsCompleted() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'isCompleted');
@@ -724,6 +926,12 @@ extension QuestRecordQueryWhereDistinct
   QueryBuilder<QuestRecord, QuestRecord, QDistinct> distinctByStatType() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'statType');
+    });
+  }
+
+  QueryBuilder<QuestRecord, QuestRecord, QDistinct> distinctByTemplateId() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'templateId');
     });
   }
 
@@ -749,6 +957,12 @@ extension QuestRecordQueryProperty
     });
   }
 
+  QueryBuilder<QuestRecord, DateTime, QQueryOperations> dateCreatedProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'dateCreated');
+    });
+  }
+
   QueryBuilder<QuestRecord, bool, QQueryOperations> isCompletedProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'isCompleted');
@@ -758,6 +972,12 @@ extension QuestRecordQueryProperty
   QueryBuilder<QuestRecord, StatType, QQueryOperations> statTypeProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'statType');
+    });
+  }
+
+  QueryBuilder<QuestRecord, int?, QQueryOperations> templateIdProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'templateId');
     });
   }
 

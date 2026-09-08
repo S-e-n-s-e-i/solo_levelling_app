@@ -24,4 +24,12 @@ class QuestRecord {
   late StatType statType;
 
   late int xpValue; // How much XP this task is worth
+
+  // NEW: which recipe (QuestTemplate) this plate was cooked from.
+  // Left blank (null) means this is a one-time to-do with no recipe.
+  int? templateId;
+
+  // NEW: the exact moment this quest instance was created. Lets us
+  // work out how many days an unfinished to-do has been sitting around.
+  late DateTime dateCreated;
 }
