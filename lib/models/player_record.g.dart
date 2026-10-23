@@ -42,58 +42,63 @@ const PlayerRecordSchema = CollectionSchema(
       name: r'intelligence',
       type: IsarType.long,
     ),
-    r'level': PropertySchema(
+    r'lastDailyRewardDate': PropertySchema(
       id: 5,
+      name: r'lastDailyRewardDate',
+      type: IsarType.string,
+    ),
+    r'level': PropertySchema(
+      id: 6,
       name: r'level',
       type: IsarType.long,
     ),
     r'name': PropertySchema(
-      id: 6,
+      id: 7,
       name: r'name',
       type: IsarType.string,
     ),
     r'perception': PropertySchema(
-      id: 7,
+      id: 8,
       name: r'perception',
       type: IsarType.long,
     ),
     r'rank': PropertySchema(
-      id: 8,
+      id: 9,
       name: r'rank',
       type: IsarType.string,
     ),
     r'senXp': PropertySchema(
-      id: 9,
+      id: 10,
       name: r'senXp',
       type: IsarType.long,
     ),
     r'strXp': PropertySchema(
-      id: 10,
+      id: 11,
       name: r'strXp',
       type: IsarType.long,
     ),
     r'strength': PropertySchema(
-      id: 11,
+      id: 12,
       name: r'strength',
       type: IsarType.long,
     ),
     r'targetXp': PropertySchema(
-      id: 12,
+      id: 13,
       name: r'targetXp',
       type: IsarType.long,
     ),
     r'unspentStatPoints': PropertySchema(
-      id: 13,
+      id: 14,
       name: r'unspentStatPoints',
       type: IsarType.long,
     ),
     r'vitXp': PropertySchema(
-      id: 14,
+      id: 15,
       name: r'vitXp',
       type: IsarType.long,
     ),
     r'vitality': PropertySchema(
-      id: 15,
+      id: 16,
       name: r'vitality',
       type: IsarType.long,
     )
@@ -118,6 +123,12 @@ int _playerRecordEstimateSize(
   Map<Type, List<int>> allOffsets,
 ) {
   var bytesCount = offsets.last;
+  {
+    final value = object.lastDailyRewardDate;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
   bytesCount += 3 + object.name.length * 3;
   bytesCount += 3 + object.rank.length * 3;
   return bytesCount;
@@ -134,17 +145,18 @@ void _playerRecordSerialize(
   writer.writeLong(offsets[2], object.currentXp);
   writer.writeLong(offsets[3], object.intXp);
   writer.writeLong(offsets[4], object.intelligence);
-  writer.writeLong(offsets[5], object.level);
-  writer.writeString(offsets[6], object.name);
-  writer.writeLong(offsets[7], object.perception);
-  writer.writeString(offsets[8], object.rank);
-  writer.writeLong(offsets[9], object.senXp);
-  writer.writeLong(offsets[10], object.strXp);
-  writer.writeLong(offsets[11], object.strength);
-  writer.writeLong(offsets[12], object.targetXp);
-  writer.writeLong(offsets[13], object.unspentStatPoints);
-  writer.writeLong(offsets[14], object.vitXp);
-  writer.writeLong(offsets[15], object.vitality);
+  writer.writeString(offsets[5], object.lastDailyRewardDate);
+  writer.writeLong(offsets[6], object.level);
+  writer.writeString(offsets[7], object.name);
+  writer.writeLong(offsets[8], object.perception);
+  writer.writeString(offsets[9], object.rank);
+  writer.writeLong(offsets[10], object.senXp);
+  writer.writeLong(offsets[11], object.strXp);
+  writer.writeLong(offsets[12], object.strength);
+  writer.writeLong(offsets[13], object.targetXp);
+  writer.writeLong(offsets[14], object.unspentStatPoints);
+  writer.writeLong(offsets[15], object.vitXp);
+  writer.writeLong(offsets[16], object.vitality);
 }
 
 PlayerRecord _playerRecordDeserialize(
@@ -160,17 +172,18 @@ PlayerRecord _playerRecordDeserialize(
   object.id = id;
   object.intXp = reader.readLong(offsets[3]);
   object.intelligence = reader.readLong(offsets[4]);
-  object.level = reader.readLong(offsets[5]);
-  object.name = reader.readString(offsets[6]);
-  object.perception = reader.readLong(offsets[7]);
-  object.rank = reader.readString(offsets[8]);
-  object.senXp = reader.readLong(offsets[9]);
-  object.strXp = reader.readLong(offsets[10]);
-  object.strength = reader.readLong(offsets[11]);
-  object.targetXp = reader.readLong(offsets[12]);
-  object.unspentStatPoints = reader.readLong(offsets[13]);
-  object.vitXp = reader.readLong(offsets[14]);
-  object.vitality = reader.readLong(offsets[15]);
+  object.lastDailyRewardDate = reader.readStringOrNull(offsets[5]);
+  object.level = reader.readLong(offsets[6]);
+  object.name = reader.readString(offsets[7]);
+  object.perception = reader.readLong(offsets[8]);
+  object.rank = reader.readString(offsets[9]);
+  object.senXp = reader.readLong(offsets[10]);
+  object.strXp = reader.readLong(offsets[11]);
+  object.strength = reader.readLong(offsets[12]);
+  object.targetXp = reader.readLong(offsets[13]);
+  object.unspentStatPoints = reader.readLong(offsets[14]);
+  object.vitXp = reader.readLong(offsets[15]);
+  object.vitality = reader.readLong(offsets[16]);
   return object;
 }
 
@@ -192,15 +205,15 @@ P _playerRecordDeserializeProp<P>(
     case 4:
       return (reader.readLong(offset)) as P;
     case 5:
-      return (reader.readLong(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 6:
-      return (reader.readString(offset)) as P;
+      return (reader.readLong(offset)) as P;
     case 7:
-      return (reader.readLong(offset)) as P;
-    case 8:
       return (reader.readString(offset)) as P;
-    case 9:
+    case 8:
       return (reader.readLong(offset)) as P;
+    case 9:
+      return (reader.readString(offset)) as P;
     case 10:
       return (reader.readLong(offset)) as P;
     case 11:
@@ -212,6 +225,8 @@ P _playerRecordDeserializeProp<P>(
     case 14:
       return (reader.readLong(offset)) as P;
     case 15:
+      return (reader.readLong(offset)) as P;
+    case 16:
       return (reader.readLong(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -637,6 +652,160 @@ extension PlayerRecordQueryFilter
         includeLower: includeLower,
         upper: upper,
         includeUpper: includeUpper,
+      ));
+    });
+  }
+
+  QueryBuilder<PlayerRecord, PlayerRecord, QAfterFilterCondition>
+      lastDailyRewardDateIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'lastDailyRewardDate',
+      ));
+    });
+  }
+
+  QueryBuilder<PlayerRecord, PlayerRecord, QAfterFilterCondition>
+      lastDailyRewardDateIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'lastDailyRewardDate',
+      ));
+    });
+  }
+
+  QueryBuilder<PlayerRecord, PlayerRecord, QAfterFilterCondition>
+      lastDailyRewardDateEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'lastDailyRewardDate',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<PlayerRecord, PlayerRecord, QAfterFilterCondition>
+      lastDailyRewardDateGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'lastDailyRewardDate',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<PlayerRecord, PlayerRecord, QAfterFilterCondition>
+      lastDailyRewardDateLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'lastDailyRewardDate',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<PlayerRecord, PlayerRecord, QAfterFilterCondition>
+      lastDailyRewardDateBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'lastDailyRewardDate',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<PlayerRecord, PlayerRecord, QAfterFilterCondition>
+      lastDailyRewardDateStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.startsWith(
+        property: r'lastDailyRewardDate',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<PlayerRecord, PlayerRecord, QAfterFilterCondition>
+      lastDailyRewardDateEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.endsWith(
+        property: r'lastDailyRewardDate',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<PlayerRecord, PlayerRecord, QAfterFilterCondition>
+      lastDailyRewardDateContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.contains(
+        property: r'lastDailyRewardDate',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<PlayerRecord, PlayerRecord, QAfterFilterCondition>
+      lastDailyRewardDateMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.matches(
+        property: r'lastDailyRewardDate',
+        wildcard: pattern,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<PlayerRecord, PlayerRecord, QAfterFilterCondition>
+      lastDailyRewardDateIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'lastDailyRewardDate',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<PlayerRecord, PlayerRecord, QAfterFilterCondition>
+      lastDailyRewardDateIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        property: r'lastDailyRewardDate',
+        value: '',
       ));
     });
   }
@@ -1475,6 +1644,20 @@ extension PlayerRecordQuerySortBy
     });
   }
 
+  QueryBuilder<PlayerRecord, PlayerRecord, QAfterSortBy>
+      sortByLastDailyRewardDate() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'lastDailyRewardDate', Sort.asc);
+    });
+  }
+
+  QueryBuilder<PlayerRecord, PlayerRecord, QAfterSortBy>
+      sortByLastDailyRewardDateDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'lastDailyRewardDate', Sort.desc);
+    });
+  }
+
   QueryBuilder<PlayerRecord, PlayerRecord, QAfterSortBy> sortByLevel() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'level', Sort.asc);
@@ -1686,6 +1869,20 @@ extension PlayerRecordQuerySortThenBy
     });
   }
 
+  QueryBuilder<PlayerRecord, PlayerRecord, QAfterSortBy>
+      thenByLastDailyRewardDate() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'lastDailyRewardDate', Sort.asc);
+    });
+  }
+
+  QueryBuilder<PlayerRecord, PlayerRecord, QAfterSortBy>
+      thenByLastDailyRewardDateDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'lastDailyRewardDate', Sort.desc);
+    });
+  }
+
   QueryBuilder<PlayerRecord, PlayerRecord, QAfterSortBy> thenByLevel() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'level', Sort.asc);
@@ -1854,6 +2051,14 @@ extension PlayerRecordQueryWhereDistinct
     });
   }
 
+  QueryBuilder<PlayerRecord, PlayerRecord, QDistinct>
+      distinctByLastDailyRewardDate({bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'lastDailyRewardDate',
+          caseSensitive: caseSensitive);
+    });
+  }
+
   QueryBuilder<PlayerRecord, PlayerRecord, QDistinct> distinctByLevel() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'level');
@@ -1959,6 +2164,13 @@ extension PlayerRecordQueryProperty
   QueryBuilder<PlayerRecord, int, QQueryOperations> intelligenceProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'intelligence');
+    });
+  }
+
+  QueryBuilder<PlayerRecord, String?, QQueryOperations>
+      lastDailyRewardDateProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'lastDailyRewardDate');
     });
   }
 

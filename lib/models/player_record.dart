@@ -15,6 +15,7 @@ class PlayerRecord {
   int targetXp = 100;
   int unspentStatPoints = 0;
 
+  String? lastDailyRewardDate;
   int strength = 10;
   int intelligence = 10;
   int agility = 10;

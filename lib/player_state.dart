@@ -115,21 +115,49 @@ class PlayerState extends ChangeNotifier {
     _record.unspentStatPoints += 1;
   }
 
-  void grantLevelUpRewards() {
-    if (isLoading) return;
+  Future<bool> grantLevelUpRewards() async {
+    if (isLoading) {
+      return false;
+    }
 
-    _record.level += 1;
-    _record.targetXp = (_record.targetXp * 1.5).toInt();
-    
-    _record.strength += 1;
-    _record.intelligence += 1;
-    _record.agility += 1;
-    _record.vitality += 1;
-    _record.perception += 1;
+    final now = DateTime.now();
+    final today = '${now.year}-${now.month}-${now.day}';
 
-    _savePlayer();
+    final updatedPlayer = await isar.writeTxn<PlayerRecord?>(() async {
+      final player = await isar.playerRecords.get(1);
+
+      if (player == null) {
+        throw StateError('Cannot grant a reward: player record is missing.');
+      }
+
+      if (player.lastDailyRewardDate == today) {
+        return null;
+      }
+
+      player.level += 1;
+      player.targetXp = (player.targetXp * 1.5).toInt();
+
+      player.strength += 1;
+      player.intelligence += 1;
+      player.agility += 1;
+      player.vitality += 1;
+      player.perception += 1;
+
+      player.lastDailyRewardDate = today;
+
+      await isar.playerRecords.put(player);
+      return player;
+    });
+
+    if (updatedPlayer == null) {
+      return false;
+    }
+
+    _record = updatedPlayer;
+    notifyListeners();
+    return true;
   }
-  /// Spends an unspent stat point to manually increase a stat
+    /// Spends an unspent stat point to manually increase a stat
   void allocatePoint(String stat) {
     if (isLoading || _record.unspentStatPoints <= 0) return;
 

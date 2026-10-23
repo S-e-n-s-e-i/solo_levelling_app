@@ -14,8 +14,6 @@ class QuestsScreen extends StatefulWidget {
 }
 
 class _QuestsScreenState extends State<QuestsScreen> {
-  bool _rewardClaimed = false;
-
   // Helper for System Colors
   Color _getStatColor(StatType type) {
     switch (type) {
@@ -57,9 +55,14 @@ class _QuestsScreenState extends State<QuestsScreen> {
     // 3. Check if ALL tasks are completed for the Grand Daily Reward
     bool allDone = questState.quests.isNotEmpty && questState.quests.every((q) => q.isCompleted);
 
-    if (allDone && !_rewardClaimed) {
-      _rewardClaimed = true;
-      _showLevelUpDialog();  
+    if (allDone) {
+      final rewardGranted = await playerState.grantLevelUpRewards();
+
+      if (!mounted || !rewardGranted) {
+        return;
+      }
+
+      _showLevelUpDialog();
     }
   }
 
@@ -131,7 +134,6 @@ class _QuestsScreenState extends State<QuestsScreen> {
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
                       ),
                       onPressed: () {
-                        context.read<PlayerState>().grantLevelUpRewards();
                         Navigator.of(context).pop();
                       },
                       child: const Text(
