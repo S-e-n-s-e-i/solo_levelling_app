@@ -55,6 +55,9 @@ class _PenaltyScreenState extends State<PenaltyScreen> {
     setState(() {
       _secondsRemaining = totalSeconds > 0 ? totalSeconds : 3600;
     });
+       /* setState(() {
+      _secondsRemaining = 10; // TEMPORARY: test the countdown ending.
+    });*/
 
     _startCountdown();
 
@@ -296,7 +299,11 @@ class _PenaltyScreenState extends State<PenaltyScreen> {
                           side: const BorderSide(color: Colors.red, width: 1.5),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                         ),
-                        onPressed: isLoading
+                        onPressed: (
+                          isLoading ||
+                          snapshot.hasError ||
+                          _secondsRemaining > 0
+                        )
                             ? null
                             : () {
                                 final questState = Provider.of<QuestState>(context, listen: false);
