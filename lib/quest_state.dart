@@ -8,12 +8,27 @@ class QuestState extends ChangeNotifier {
   final Isar isar;
   List<QuestRecord> quests = [];
 
+  Future<void>? _dailyResetFuture;
+  AppLifecycleListener? _lifecycleListener;
+
   bool _isInPenalty = false;
   bool get isInPenalty => _isInPenalty;
   // 1. The Synchronous Constructor
   QuestState({required this.isar}) {
+    _lifecycleListener = AppLifecycleListener(
+      onResume: () async {
+        await checkDailyReset();
+      },
+    );
+
     // Fire off the async pipeline
     _initialize();
+  }
+
+  @override
+  void dispose() {
+    _lifecycleListener?.dispose();
+    super.dispose();
   }
 
   // 2. The Asynchronous Pipeline
@@ -79,23 +94,41 @@ class QuestState extends ChangeNotifier {
   }
 
   
-  Future<void> checkDailyReset() async {
-  final prefs = await SharedPreferences.getInstance();
-  final lastLoginDate = prefs.getString('last_login_date');
-  final now = DateTime.now();
-  final todayStr = "${now.year}-${now.month}-${now.day}";
+  Future<void> checkDailyReset() {
+    final runningReset = _dailyResetFuture;
 
-  if (lastLoginDate == todayStr) return; // already reset today, nothing left to do
+    if (runningReset != null) {
+      return runningReset;
+    }
 
-  if (lastLoginDate != null) {
-    await _auditYesterdayAndClean(prefs);
+    final reset = () async {
+      final prefs = await SharedPreferences.getInstance();
+      final lastLoginDate = prefs.getString('last_login_date');
+      final now = DateTime.now();
+      final todayStr = "${now.year}-${now.month}-${now.day}";
+
+      if (lastLoginDate == todayStr) {
+        return;
+      }
+
+      if (lastLoginDate != null) {
+        await _auditYesterdayAndClean(prefs);
+      }
+
+      await _generateTodaysRecurringQuests();
+
+      await prefs.setString('last_login_date', todayStr);
+      _isInPenalty = prefs.getBool('is_in_penalty') ?? false;
+      await _loadQuests();
+    }();
+
+    final trackedReset = reset.whenComplete(() {
+      _dailyResetFuture = null;
+    });
+
+    _dailyResetFuture = trackedReset;
+    return trackedReset;
   }
-
-  await _generateTodaysRecurringQuests();
-
-  await prefs.setString('last_login_date', todayStr);
-  await _loadQuests();
-}
         
         
     // ---> THE ESCAPE METHOD <---
