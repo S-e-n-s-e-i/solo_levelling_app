@@ -38,8 +38,11 @@ class _QuestsScreenState extends State<QuestsScreen> {
     }
   }
 
-  // The bridge between Quests and Player Stats!
-  void _handleTaskToggle(QuestRecord task) async {
+    void _handleTaskToggle(QuestRecord task) async {
+    if (task.isCompleted) {
+      return;
+    }
+
     final questState = context.read<QuestState>();
     final playerState = context.read<PlayerState>();
 
