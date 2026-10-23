@@ -42,9 +42,9 @@ class QuestState extends ChangeNotifier {
 
     if (failedRecurring.isNotEmpty) {
       final failedStats = failedRecurring.map((q) => q.statType.name).toSet().toList();
+      await prefs.remove('penalty_end_time_ms');
       await prefs.setBool('is_in_penalty', true);
-      await prefs.setStringList('penalty_stats', failedStats);
-    }
+      await prefs.setStringList('penalty_stats', failedStats);    }
 
     await isar.writeTxn(() async {
       for (final q in currentQuests) {
@@ -106,7 +106,7 @@ class QuestState extends ChangeNotifier {
     await prefs.remove('is_in_penalty');
     await prefs.remove('penalty_stats');
     await prefs.remove('penalty_stat'); // Cleans up legacy single-stat key if present
-
+    await prefs.remove('penalty_end_time_ms');
     _isInPenalty = false;
     notifyListeners();
   }

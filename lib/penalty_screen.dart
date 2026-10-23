@@ -52,16 +52,47 @@ class _PenaltyScreenState extends State<PenaltyScreen> {
       totalSeconds += _getStatTimeInSeconds(stat);
     }
 
+    final durationSeconds = totalSeconds > 0 ? totalSeconds : 3600;
+
+    final endTime = await _loadOrCreatePenaltyEndTime(durationSeconds);
+
+    if (!mounted) {
+      return stats;
+    }
+
+    final remainingMilliseconds =
+        endTime.difference(DateTime.now()).inMilliseconds;
+
     setState(() {
-      _secondsRemaining = totalSeconds > 0 ? totalSeconds : 3600;
+      _secondsRemaining = remainingMilliseconds > 0
+          ? (remainingMilliseconds / 1000).ceil()
+          : 0;
     });
-       /* setState(() {
-      _secondsRemaining = 10; // TEMPORARY: test the countdown ending.
-    });*/
 
-    _startCountdown();
-
+    _startCountdown(endTime: endTime);
     return stats;
+  }
+
+  Future<DateTime> _loadOrCreatePenaltyEndTime(
+    int durationSeconds,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    final savedEndTimeMs = prefs.getInt('penalty_end_time_ms');
+
+    if (savedEndTimeMs != null) {
+      return DateTime.fromMillisecondsSinceEpoch(savedEndTimeMs);
+    }
+
+    final endTime = DateTime.now().add(
+      Duration(seconds: durationSeconds),
+    );
+
+    await prefs.setInt(
+      'penalty_end_time_ms',
+      endTime.millisecondsSinceEpoch,
+    );
+
+    return endTime;
   }
 
   // Time requirements per failed stat
@@ -76,20 +107,34 @@ class _PenaltyScreenState extends State<PenaltyScreen> {
     }
   }
 
-  // 2. Ticker Thread
-  void _startCountdown() {
+  void _startCountdown({DateTime? endTime}) {
     _countdownTimer?.cancel();
-    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (_secondsRemaining > 0) {
-        setState(() {
-          _secondsRemaining--;
-        });
-      } else {
-        _countdownTimer?.cancel();
-      }
-    });
-  }
 
+    final deadline = endTime ??
+        DateTime.now().add(
+          Duration(seconds: _secondsRemaining),
+        );
+
+    _countdownTimer = Timer.periodic(
+      const Duration(seconds: 1),
+      (timer) {
+        final remainingMilliseconds =
+            deadline.difference(DateTime.now()).inMilliseconds;
+
+        final remainingSeconds = remainingMilliseconds > 0
+            ? (remainingMilliseconds / 1000).ceil()
+            : 0;
+
+        setState(() {
+          _secondsRemaining = remainingSeconds;
+        });
+
+        if (remainingSeconds == 0) {
+          timer.cancel();
+        }
+      },
+    );
+  }
   // Format HH:MM:SS
   String _formatTime() {
     final hours = (_secondsRemaining ~/ 3600).toString().padLeft(2, '0');
