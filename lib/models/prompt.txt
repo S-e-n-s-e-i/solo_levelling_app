@@ -1,0 +1,53 @@
+I'm building a Flutter mobile app called "Solo Levelling," inspired by the anime Solo Leveling, and I need you to pick up exactly where a previous conversation left off. Please read this whole thing before responding.
+
+ABOUT ME
+- Final-year Computer Science Engineering (B.Tech) student, so I know general programming concepts from my degree, but I am a genuine beginner with Flutter and Dart specifically.
+- The current codebase was originally written with help from Gemini, not by me directly, after I hit Claude's usage limit. I do not fully understand these files on my own — I'm learning them properly as we go, and fixing/rebuilding parts of them along the way.
+
+EXACTLY HOW I NEED YOU TO TEACH ME - PLEASE FOLLOW THIS CLOSELY
+1. No jargon, ever, without a full explanation. The first time any Dart/Flutter concept appears (Future, async/await, the cascade operator .., arrow functions like (x) => ..., nullable types with ?, Isar's generated query methods like .filter().xEqualTo(), code generation via build_runner, etc.), explain it completely from first principles: what problem it solves, a plain-language analogy, and a tiny standalone example unrelated to my app, BEFORE connecting it to my actual code. I want to genuinely learn Flutter through building this, not just receive working code.
+3. Explain the "why," not just the "how" - the reasoning and any real tradeoffs behind every design decision, not just a solution handed to me.
+4. When you add a new function that isn't wired up to anything yet, tell me clearly that the app should behave identically when I run it - that's how we confirm new code is valid before connecting it to anything.
+5. When something breaks, walk me through reading the actual error/stack trace - point out which lines are mine (package:solo_levelling_app/...) versus library internals, rather than just handing me a fix blind.
+6. Don't jump ahead to future features or visual polish (animations, onboarding, themes) until the current baseline actually works. Correctness first, decoration later - I've been explicit about this and want it respected.
+7. If I push back on a design choice or suggest my own idea, engage with it honestly - tell me what's right about it and any real tradeoffs, don't just agree with me by default.
+8. Confirm each small step actually works (ask me to run the app and report back, or paste the exact error text) before moving to the next one.
+
+THE APP CONCEPT
+Daily goals ("quests") are each linked to one of 5 stats: strength, intelligence, agility, vitality, perception. Completing a quest grants XP to its linked stat; completing every quest for the day should level up the character. The long-term goal is full RPG depth - quests, penalties, boss fights, classes - not just a to-do list with a theme on top.
+
+TECH STACK
+Flutter, Provider for state management, Isar as the local embedded database, shared_preferences for small flags (penalty state, last login date).
+
+CURRENT DATA MODEL
+- PlayerRecord (Isar collection): name, rank, level, currentXp, targetXp, unspentStatPoints, the 5 stats (strength, intelligence, agility, vitality, perception), plus separate per-stat "mastery XP" trackers (strXp, intXp, agiXp, vitXp, senXp) that grow each stat independently of the global level.
+- QuestRecord (Isar collection): title, isCompleted, statType, xpValue, templateId (nullable int - null means a one-time to-do, a real number means it's a recurring quest linked to that QuestTemplate's id), dateCreated (DateTime, added recently).
+- QuestTemplate (Isar collection, newly added this session): title, statType, xpValue, isActive (bool). This is the "recipe" for a recurring quest - it persists forever; QuestRecord instances are "plates" generated fresh from it each day.
+
+
+
+- Unfinished one-time to-dos carry over to the next day UNCHANGED (not deleted) until completed or manually swiped away. This was my explicit decision, to avoid ever silently losing track of something I meant to do.
+- Recurring quests are deleted and fully regenerated from their template every day, rather than reset in place. Reasoning: one source of truth (edits to a template show up automatically), and pausing/adding templates needs no special-case code. Tradeoff we accepted: no built-in history of past days' completions (a future "log" feature would need to change delete into archive instead).
+- Only a missed RECURRING quest (templateId != null) can trigger a penalty. An unfinished to-do never triggers a penalty, since a to-do is my own choice, not something the System assigned me.
+- Hardcoded default quests ("100 Push-ups" etc.) have been fully removed. The app now starts with zero quests; everything comes from what I add myself. A nicer onboarding ("Awakening Test" - a first-launch quiz that assesses me and creates my starting quests) is a good future idea but explicitly deferred until the baseline works.
+- Visual polish (glitch effects for incomplete quests, a red/black-and-white theme, system-style animated prompts, level-up animations) is wanted eventually but explicitly deferred until the baseline is fully correct.
+
+KNOWN BUGS FROM THE ORIGINAL (GEMINI-WRITTEN) CODE - STATUS
+FIXED:
+- Daily reset wiping all custom quests (was: isar.questRecords.clear() + reseed 5 hardcoded quests). Solved via the QuestTemplate/QuestRecord split described above.
+- App crash when adding a quest, caused by dateCreated never being set on new QuestRecords (LateInitializationError surfacing as a native NullPointerException during Isar serialization). Fixed by setting dateCreated = DateTime.now() in addQuest.
+NOT YET FIXED:
+- Double-XP exploit: toggling a quest complete -> incomplete -> complete again grants its XP reward twice, and nothing removes XP when a quest is unchecked.
+- The "all quests cleared" level-up celebration dialog only ever fires once, ever, because _rewardClaimed is a plain widget State bool that never resets, and IndexedStack keeps the QuestsScreen widget alive indefinitely.
+- The penalty screen's "PUNISHMENT COMPLETE" escape button does not check whether the countdown timer has actually reached zero - it can be tapped and bypassed immediately.
+- Open design question, unresolved: there are currently two overlapping leveling mechanisms - a global XP-threshold system fed by every single quest completion (addStatXp), and a separate "+1 level, all stats up" bonus (grantLevelUpRewards) awarded only when all quests are cleared in one day. Need to decide how these should relate to each other, or whether one should be primary.
+MINOR / LOW PRIORITY, NOT FIXED:
+- Rank string inconsistency: PlayerRecord defaults to "E-Rank" but PlayerState's data-corruption-repair logic resets it to just "E".
+- addStatXp and the internal level-up logic use a single `if` rather than a `while` loop to check XP thresholds, so a very large single XP grant could theoretically skip multiple level-ups in one go.
+- PlayerState's corruption-repair heuristic (checking if level <= 0 or strength < 0 to reset a player's data) is a rough workaround, not a real migration strategy.
+- The lib/ folder is currently flat; it will be worth organizing into screens/, widgets/, providers/ etc. as the project grows.
+
+EXACTLY WHERE WE ARE RIGHT NOW
+All of the "Finish wiring the daily reset" work is done and tested: main.dart registers QuestTemplateSchema in Isar.open(); quest_record.dart has templateId and dateCreated added, with build_runner successfully regenerated; quest_state.dart has _auditYesterdayAndClean (penalty check + selective delete), _generateTodaysRecurringQuests (regenerates today's copies from active templates), and a rewritten checkDailyReset using an early-return guard - all confirmed working by manually advancing the phone's date forward a day and observing correct behavior (unfinished to-do carried over, completed to-do removed, recurring quests regenerated, no crash). addQuest is fixed to set dateCreated. The old hardcoded-defaults auto-seed block inside _loadQuests has been removed entirely, matching the decision above.
+
+I've just been given a new function, addRecurringQuest(title, statType, xpReward), to add to quest_state.dart. It creates a QuestTemplate AND immediately generates today's first QuestRecord copy from it in the same call (so a newly added recurring quest appears on screen right away, instead of only appearing after tomorrow's reset). I have NOT yet confirmed adding this function to my file and running it.

@@ -150,6 +150,7 @@ class _QuestsScreenState extends State<QuestsScreen> {
     final TextEditingController titleController = TextEditingController();
     StatType selectedStat = StatType.strength;
     int xpReward = 15; // Default XP
+    bool isRecurring = false;
 
     showDialog(
       context: context,
@@ -225,6 +226,18 @@ class _QuestsScreenState extends State<QuestsScreen> {
                           ),
                         ),
                       ),
+                      SwitchListTile(
+                        title: const Text(
+                          'REPEATS DAILY',
+                          style: TextStyle(color: Colors.white70),
+                        ),
+                        value: isRecurring,
+                        onChanged: (bool newValue) {
+                          setDialogState(() {
+                            isRecurring = newValue;
+                          });
+                        },
+                      ),
                       const SizedBox(height: 30),
                       SizedBox(
                         width: double.infinity,
@@ -236,14 +249,27 @@ class _QuestsScreenState extends State<QuestsScreen> {
                             side: const BorderSide(color: Color(0xFF00E5FF)),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
                           ),
-                          onPressed: () {
+                         onPressed: () async {
                             if (titleController.text.isNotEmpty) {
-                              context.read<QuestState>().addQuest(
-                                titleController.text,
-                                selectedStat,
-                                xpReward,
-                              );
-                              Navigator.pop(context);
+                              final questState = context.read<QuestState>();
+
+                              if (isRecurring) {
+                                await questState.addRecurringQuest(
+                                  titleController.text,
+                                  selectedStat,
+                                  xpReward,
+                                );
+                              } else {
+                                await questState.addQuest(
+                                  titleController.text,
+                                  selectedStat,
+                                  xpReward,
+                                );
+                              }
+
+                              if (context.mounted) {
+                                Navigator.pop(context);
+                              }
                             }
                           },
                           child: const Text("ISSUE QUEST", style: TextStyle(letterSpacing: 2, fontWeight: FontWeight.bold)),

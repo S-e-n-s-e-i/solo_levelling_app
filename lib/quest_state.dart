@@ -32,49 +32,70 @@ class QuestState extends ChangeNotifier {
     await _loadQuests();     
   }
 
+   // NEW FUNCTION - looks at yesterday's quests, flags penalties, then cleans up correctly
+  Future<void> _auditYesterdayAndClean(SharedPreferences prefs) async {
+    final currentQuests = await isar.questRecords.where().findAll();
+
+    final failedRecurring = currentQuests
+        .where((q) => q.templateId != null && !q.isCompleted)
+        .toList();
+
+    if (failedRecurring.isNotEmpty) {
+      final failedStats = failedRecurring.map((q) => q.statType.name).toSet().toList();
+      await prefs.setBool('is_in_penalty', true);
+      await prefs.setStringList('penalty_stats', failedStats);
+    }
+
+    await isar.writeTxn(() async {
+      for (final q in currentQuests) {
+        final isRecurring = q.templateId != null;
+        final isFinishedToDo = q.templateId == null && q.isCompleted;
+        if (isRecurring || isFinishedToDo) {
+          await isar.questRecords.delete(q.id);
+        }
+        // An unfinished to-do matches neither condition above, so it
+        // falls through here completely untouched - that's the carry-over.
+      }
+    });
+  }
+
+    // NEW FUNCTION - makes today's fresh copy of every active recurring quest
+  Future<void> _generateTodaysRecurringQuests() async {
+    final activeTemplates = await isar.questTemplates.filter().isActiveEqualTo(true).findAll();
+    final now = DateTime.now();
+
+    await isar.writeTxn(() async {
+      for (final template in activeTemplates) {
+        final freshQuest = QuestRecord()
+          ..title = template.title
+          ..statType = template.statType
+          ..xpValue = template.xpValue
+          ..templateId = template.id
+          ..isCompleted = false
+          ..dateCreated = now;
+        await isar.questRecords.put(freshQuest);
+      }
+    });
+  }
+
   
   Future<void> checkDailyReset() async {
   final prefs = await SharedPreferences.getInstance();
   final lastLoginDate = prefs.getString('last_login_date');
-  
-  // Get today's date formatted as a simple string (e.g., "2026-08-03")
   final now = DateTime.now();
   final todayStr = "${now.year}-${now.month}-${now.day}";
 
-  // If there is no saved date (first launch) or the dates don't match (new day)
-  if (lastLoginDate != todayStr) {
+  if (lastLoginDate == todayStr) return; // already reset today, nothing left to do
 
-      // If lastLoginDate is not null, it means they played before. 
-      // Let's check if they left anything unfinished yesterday.
-      if (lastLoginDate != null) {
-        final yesterdayQuests = await isar.questRecords.where().findAll();
-        
-        // ---> THE UPGRADED AUDIT <---
-        // 1. Find the specific quest that was failed
-        final failedQuests = yesterdayQuests.where((quest) => !quest.isCompleted).toList();
-        
-        if (failedQuests.isNotEmpty) {
-          // 2. Transform into unique stat names using Set deduplication
-          final List<String> failedStats = failedQuests
-              .map((quest) => quest.statType.name)
-              .toSet()
-              .toList();
-
-          // 3. Persist the array and trap flag to local storage
-          await prefs.setBool('is_in_penalty', true);
-          await prefs.setStringList('penalty_stats', failedStats);
-        }
-      }
-
-      // Clear yesterday's records and re-seed for today
-      await isar.writeTxn(() async {
-        await isar.questRecords.clear(); 
-      });
-
-      await prefs.setString('last_login_date', todayStr);
-      await _loadQuests();
-    }
+  if (lastLoginDate != null) {
+    await _auditYesterdayAndClean(prefs);
   }
+
+  await _generateTodaysRecurringQuests();
+
+  await prefs.setString('last_login_date', todayStr);
+  await _loadQuests();
+}
         
         
     // ---> THE ESCAPE METHOD <---
@@ -113,6 +134,35 @@ class QuestState extends ChangeNotifier {
     // Refresh the list after adding
     await _loadQuests(); // Assuming you have a loadQuests() method, or just update your local list
     notifyListeners();
+  }
+
+    // Add a recurring recipe and its first quest for today.
+  Future<void> addRecurringQuest(
+    String title,
+    StatType statType,
+    int xpReward,
+  ) async {
+    final template = QuestTemplate();
+    template.title = title;
+    template.statType = statType;
+    template.xpValue = xpReward;
+    template.isActive = true;
+
+    await isar.writeTxn(() async {
+      final templateId = await isar.questTemplates.put(template);
+
+      final todaysQuest = QuestRecord();
+      todaysQuest.title = template.title;
+      todaysQuest.statType = template.statType;
+      todaysQuest.xpValue = template.xpValue;
+      todaysQuest.templateId = templateId;
+      todaysQuest.isCompleted = false;
+      todaysQuest.dateCreated = DateTime.now();
+
+      await isar.questRecords.put(todaysQuest);
+    });
+
+    await _loadQuests();
   }
 
   // 3. Toggle completions
