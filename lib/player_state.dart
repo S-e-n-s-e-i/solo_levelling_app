@@ -77,31 +77,31 @@ class PlayerState extends ChangeNotifier {
 
     // 1. Global XP
     _record.currentXp += xpValue;
-    if (_record.currentXp >= _record.targetXp) {
+    while (_record.currentXp >= _record.targetXp) {
       _levelUpGlobal();
     }
 
-    // 2. Mastery XP
+     // 2. Mastery XP
     switch (type) {
       case StatType.strength:
         _record.strXp += xpValue;
-        if (_record.strXp >= 100) { _record.strXp -= 100; _record.strength += 1; }
+        while (_record.strXp >= 100) { _record.strXp -= 100; _record.strength += 1; }
         break;
       case StatType.intelligence:
         _record.intXp += xpValue;
-        if (_record.intXp >= 100) { _record.intXp -= 100; _record.intelligence += 1; }
+        while (_record.intXp >= 100) { _record.intXp -= 100; _record.intelligence += 1; }
         break;
       case StatType.agility:
         _record.agiXp += xpValue;
-        if (_record.agiXp >= 100) { _record.agiXp -= 100; _record.agility += 1; }
+        while (_record.agiXp >= 100) { _record.agiXp -= 100; _record.agility += 1; }
         break;
       case StatType.vitality:
         _record.vitXp += xpValue;
-        if (_record.vitXp >= 100) { _record.vitXp -= 100; _record.vitality += 1; }
+        while (_record.vitXp >= 100) { _record.vitXp -= 100; _record.vitality += 1; }
         break;
       case StatType.perception:
         _record.senXp += xpValue;
-        if (_record.senXp >= 100) { _record.senXp -= 100; _record.perception += 1; }
+        while (_record.senXp >= 100) { _record.senXp -= 100; _record.perception += 1; }
         break;
     }
 
@@ -113,6 +113,53 @@ class PlayerState extends ChangeNotifier {
     _record.currentXp -= _record.targetXp;
     _record.targetXp = (_record.targetXp * 1.5).toInt();
     _record.unspentStatPoints += 1;
+  }
+
+  Future<bool> grantDailyClearXpBonus(int bonusXp) async {
+    if (isLoading || bonusXp <= 0) {
+      return false;
+    }
+
+    final now = DateTime.now();
+    final today = '${now.year}-${now.month}-${now.day}';
+
+    final updatedPlayer = await isar.writeTxn<PlayerRecord?>(() async {
+      final player = await isar.playerRecords.get(1);
+
+      if (player == null) {
+        throw StateError('Cannot grant a bonus: player record is missing.');
+      }
+
+      if (player.lastDailyRewardDate == today) {
+        return null;
+      }
+
+      if (player.targetXp <= 0) {
+        throw StateError('Cannot grant a bonus: XP target must be positive.');
+      }
+
+      player.currentXp += bonusXp;
+
+      while (player.currentXp >= player.targetXp) {
+        player.currentXp -= player.targetXp;
+        player.level += 1;
+        player.targetXp = (player.targetXp * 1.5).toInt();
+        player.unspentStatPoints += 1;
+      }
+
+      player.lastDailyRewardDate = today;
+
+      await isar.playerRecords.put(player);
+      return player;
+    });
+
+    if (updatedPlayer == null) {
+      return false;
+    }
+
+    _record = updatedPlayer;
+    notifyListeners();
+    return true;
   }
 
   Future<bool> grantLevelUpRewards() async {

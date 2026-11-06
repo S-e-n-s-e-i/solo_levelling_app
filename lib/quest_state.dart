@@ -198,6 +198,34 @@ class QuestState extends ChangeNotifier {
     await _loadQuests();
   }
 
+  bool areDailyRecurringQuestsComplete() {
+    bool hasRecurringQuest = false;
+
+    for (final quest in quests) {
+      if (quest.templateId != null) {
+        hasRecurringQuest = true;
+
+        if (!quest.isCompleted) {
+          return false;
+        }
+      }
+    }
+
+    return hasRecurringQuest;
+  }
+
+  int calculateDailyClearBonusXp() {
+    int totalRecurringXp = 0;
+
+    for (final quest in quests) {
+      if (quest.templateId != null) {
+        totalRecurringXp += quest.xpValue;
+      }
+    }
+
+    return totalRecurringXp ~/ 2;
+  }
+
   // 3. Toggle completions
   Future<void> toggleQuest(QuestRecord quest) async {
     quest.isCompleted = !quest.isCompleted;
