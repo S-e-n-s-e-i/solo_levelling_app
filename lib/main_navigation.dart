@@ -1,61 +1,133 @@
 import 'package:flutter/material.dart';
-// Import your screens here! Update the quest screen import to match your actual file name
-import 'package:solo_levelling_app/status_screen.dart';
-import 'package:solo_levelling_app/quests_screen.dart'; // Uncomment and fix this import!
+import 'package:provider/provider.dart';
+import 'quest_state.dart';
+import 'quests_screen.dart';
+import 'status_screen.dart';
+import 'screens/gates_screen.dart';
+import 'screens/journal_screen.dart';
+import 'screens/settings_screen.dart';
+import 'ui/system_theme.dart';
 
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
-
   @override
   State<MainNavigationScreen> createState() => _MainNavigationScreenState();
 }
 
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
-  int _currentIndex = 1; // Starting on 1 so it opens to the Status screen for now
-
-  // The screens the navigation bar will switch between
-  final List<Widget> _screens = [
-    const QuestsScreen(), // Replace with your actual quest screen widget!
-    const StatusScreen(),
+  int _index = 0;
+  static const _screens = [
+    QuestsScreen(),
+    StatusScreen(),
+    GatesScreen(),
+    JournalScreen(),
   ];
-
   @override
   Widget build(BuildContext context) {
+    final game = context.watch<QuestState>();
+    final duration = motionDuration(context, 220);
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0E17),
-      // IndexedStack remembers the state of your screens so they don't reload every time you tap
-      body: IndexedStack(
-        index: _currentIndex,
-        children: _screens,
-      ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(color: const Color(0xFF00E5FF).withOpacity(0.3), width: 1),
+      appBar: AppBar(
+        titleSpacing: 22,
+        title: const FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Row(
+            children: [
+              Icon(Icons.blur_on_rounded, color: accent, size: 23),
+              SizedBox(width: 9),
+              Text(
+                'SOLO',
+                style: TextStyle(
+                  fontSize: 15,
+                  letterSpacing: 3,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              SizedBox(width: 8),
+              Text(
+                'LEVELLING',
+                style: TextStyle(fontSize: 11, letterSpacing: 2, color: muted),
+              ),
+            ],
           ),
         ),
-        child: BottomNavigationBar(
-          backgroundColor: const Color(0xFF121A2A),
-          currentIndex: _currentIndex,
-          selectedItemColor: const Color(0xFF00E5FF), // System Neon Blue
-          unselectedItemColor: Colors.white54,
-          selectedLabelStyle: const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1.5),
-          unselectedLabelStyle: const TextStyle(letterSpacing: 1.0),
-          onTap: (index) {
-            setState(() {
-              _currentIndex = index; // This changes the active tab!
-            });
-          },
-          items: const [
-            BottomNavigationBarItem(
-              icon: Icon(Icons.assignment_late_outlined),
-              activeIcon: Icon(Icons.assignment),
-              label: 'QUESTS',
+        actions: [
+          IconButton(
+            tooltip: 'Settings',
+            icon: const Icon(Icons.tune_rounded),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
             ),
-            BottomNavigationBarItem(
+          ),
+          const SizedBox(width: 10),
+        ],
+      ),
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            if (game.clockMovedBack)
+              const MaterialBanner(
+                content: Text(
+                  'Your device date is earlier than your saved progress. Restore the date to continue.',
+                ),
+                actions: [SizedBox.shrink()],
+              ),
+            SizedBox(
+              height: 2,
+              child: game.busy
+                  ? const LinearProgressIndicator(
+                      value: .65,
+                      color: accent,
+                      backgroundColor: ink,
+                    )
+                  : const SizedBox.shrink(),
+            ),
+            Expanded(
+              child: AnimatedSwitcher(
+                duration: duration,
+                switchInCurve: Curves.easeOut,
+                switchOutCurve: Curves.easeIn,
+                child: KeyedSubtree(
+                  key: ValueKey(_index),
+                  child: _screens[_index],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: DecoratedBox(
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: line)),
+        ),
+        child: NavigationBar(
+          animationDuration: duration,
+          height: 74,
+          backgroundColor: ink,
+          indicatorColor: accent.withValues(alpha: .14),
+          selectedIndex: _index,
+          onDestinationSelected: (v) => setState(() => _index = v),
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.grid_view_outlined),
+              selectedIcon: Icon(Icons.grid_view_rounded),
+              label: 'Quests',
+            ),
+            NavigationDestination(
               icon: Icon(Icons.person_outline),
-              activeIcon: Icon(Icons.person),
-              label: 'STATUS',
+              selectedIcon: Icon(Icons.person),
+              label: 'Hunter',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.hexagon_outlined),
+              selectedIcon: Icon(Icons.hexagon),
+              label: 'Gates',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.history_rounded),
+              label: 'Journal',
             ),
           ],
         ),

@@ -5,11 +5,12 @@ part 'player_record.g.dart';
 @collection
 class PlayerRecord {
   // We will force this to always be ID 1, since there is only one player.
-  Id id = 1; 
+  Id id = 1;
 
   String name = "Sung Jin-Woo";
+  String? personalGoal;
   String rank = "E-Rank";
-  
+
   int level = 1;
   int currentXp = 0;
   int targetXp = 100;

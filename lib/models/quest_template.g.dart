@@ -17,27 +17,15 @@ const QuestTemplateSchema = CollectionSchema(
   name: r'QuestTemplate',
   id: -4211283813924204044,
   properties: {
-    r'isActive': PropertySchema(
-      id: 0,
-      name: r'isActive',
-      type: IsarType.bool,
-    ),
+    r'isActive': PropertySchema(id: 0, name: r'isActive', type: IsarType.bool),
     r'statType': PropertySchema(
       id: 1,
       name: r'statType',
       type: IsarType.byte,
       enumMap: _QuestTemplatestatTypeEnumValueMap,
     ),
-    r'title': PropertySchema(
-      id: 2,
-      name: r'title',
-      type: IsarType.string,
-    ),
-    r'xpValue': PropertySchema(
-      id: 3,
-      name: r'xpValue',
-      type: IsarType.long,
-    )
+    r'title': PropertySchema(id: 2, name: r'title', type: IsarType.string),
+    r'xpValue': PropertySchema(id: 3, name: r'xpValue', type: IsarType.long),
   },
   estimateSize: _questTemplateEstimateSize,
   serialize: _questTemplateSerialize,
@@ -86,7 +74,7 @@ QuestTemplate _questTemplateDeserialize(
   object.isActive = reader.readBool(offsets[0]);
   object.statType =
       _QuestTemplatestatTypeValueEnumMap[reader.readByteOrNull(offsets[1])] ??
-          StatType.strength;
+      StatType.strength;
   object.title = reader.readString(offsets[2]);
   object.xpValue = reader.readLong(offsets[3]);
   return object;
@@ -102,9 +90,11 @@ P _questTemplateDeserializeProp<P>(
     case 0:
       return (reader.readBool(offset)) as P;
     case 1:
-      return (_QuestTemplatestatTypeValueEnumMap[
-              reader.readByteOrNull(offset)] ??
-          StatType.strength) as P;
+      return (_QuestTemplatestatTypeValueEnumMap[reader.readByteOrNull(
+                offset,
+              )] ??
+              StatType.strength)
+          as P;
     case 2:
       return (reader.readString(offset)) as P;
     case 3:
@@ -138,7 +128,10 @@ List<IsarLinkBase<dynamic>> _questTemplateGetLinks(QuestTemplate object) {
 }
 
 void _questTemplateAttach(
-    IsarCollection<dynamic> col, Id id, QuestTemplate object) {
+  IsarCollection<dynamic> col,
+  Id id,
+  QuestTemplate object,
+) {
   object.id = id;
 }
 
@@ -154,17 +147,16 @@ extension QuestTemplateQueryWhereSort
 extension QuestTemplateQueryWhere
     on QueryBuilder<QuestTemplate, QuestTemplate, QWhereClause> {
   QueryBuilder<QuestTemplate, QuestTemplate, QAfterWhereClause> idEqualTo(
-      Id id) {
+    Id id,
+  ) {
     return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(IdWhereClause.between(
-        lower: id,
-        upper: id,
-      ));
+      return query.addWhereClause(IdWhereClause.between(lower: id, upper: id));
     });
   }
 
   QueryBuilder<QuestTemplate, QuestTemplate, QAfterWhereClause> idNotEqualTo(
-      Id id) {
+    Id id,
+  ) {
     return QueryBuilder.apply(this, (query) {
       if (query.whereSort == Sort.asc) {
         return query
@@ -187,8 +179,9 @@ extension QuestTemplateQueryWhere
   }
 
   QueryBuilder<QuestTemplate, QuestTemplate, QAfterWhereClause> idGreaterThan(
-      Id id,
-      {bool include = false}) {
+    Id id, {
+    bool include = false,
+  }) {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
         IdWhereClause.greaterThan(lower: id, includeLower: include),
@@ -197,8 +190,9 @@ extension QuestTemplateQueryWhere
   }
 
   QueryBuilder<QuestTemplate, QuestTemplate, QAfterWhereClause> idLessThan(
-      Id id,
-      {bool include = false}) {
+    Id id, {
+    bool include = false,
+  }) {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
         IdWhereClause.lessThan(upper: id, includeUpper: include),
@@ -213,12 +207,14 @@ extension QuestTemplateQueryWhere
     bool includeUpper = true,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(IdWhereClause.between(
-        lower: lowerId,
-        includeLower: includeLower,
-        upper: upperId,
-        includeUpper: includeUpper,
-      ));
+      return query.addWhereClause(
+        IdWhereClause.between(
+          lower: lowerId,
+          includeLower: includeLower,
+          upper: upperId,
+          includeUpper: includeUpper,
+        ),
+      );
     });
   }
 }
@@ -226,26 +222,25 @@ extension QuestTemplateQueryWhere
 extension QuestTemplateQueryFilter
     on QueryBuilder<QuestTemplate, QuestTemplate, QFilterCondition> {
   QueryBuilder<QuestTemplate, QuestTemplate, QAfterFilterCondition> idEqualTo(
-      Id value) {
+    Id value,
+  ) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.equalTo(
-        property: r'id',
-        value: value,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'id', value: value),
+      );
     });
   }
 
   QueryBuilder<QuestTemplate, QuestTemplate, QAfterFilterCondition>
-      idGreaterThan(
-    Id value, {
-    bool include = false,
-  }) {
+  idGreaterThan(Id value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.greaterThan(
-        include: include,
-        property: r'id',
-        value: value,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'id',
+          value: value,
+        ),
+      );
     });
   }
 
@@ -254,11 +249,13 @@ extension QuestTemplateQueryFilter
     bool include = false,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.lessThan(
-        include: include,
-        property: r'id',
-        value: value,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'id',
+          value: value,
+        ),
+      );
     });
   }
 
@@ -269,130 +266,133 @@ extension QuestTemplateQueryFilter
     bool includeUpper = true,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.between(
-        property: r'id',
-        lower: lower,
-        includeLower: includeLower,
-        upper: upper,
-        includeUpper: includeUpper,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'id',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
     });
   }
 
   QueryBuilder<QuestTemplate, QuestTemplate, QAfterFilterCondition>
-      isActiveEqualTo(bool value) {
+  isActiveEqualTo(bool value) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.equalTo(
-        property: r'isActive',
-        value: value,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'isActive', value: value),
+      );
     });
   }
 
   QueryBuilder<QuestTemplate, QuestTemplate, QAfterFilterCondition>
-      statTypeEqualTo(StatType value) {
+  statTypeEqualTo(StatType value) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.equalTo(
-        property: r'statType',
-        value: value,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'statType', value: value),
+      );
     });
   }
 
   QueryBuilder<QuestTemplate, QuestTemplate, QAfterFilterCondition>
-      statTypeGreaterThan(
-    StatType value, {
-    bool include = false,
-  }) {
+  statTypeGreaterThan(StatType value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.greaterThan(
-        include: include,
-        property: r'statType',
-        value: value,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'statType',
+          value: value,
+        ),
+      );
     });
   }
 
   QueryBuilder<QuestTemplate, QuestTemplate, QAfterFilterCondition>
-      statTypeLessThan(
-    StatType value, {
-    bool include = false,
-  }) {
+  statTypeLessThan(StatType value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.lessThan(
-        include: include,
-        property: r'statType',
-        value: value,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'statType',
+          value: value,
+        ),
+      );
     });
   }
 
   QueryBuilder<QuestTemplate, QuestTemplate, QAfterFilterCondition>
-      statTypeBetween(
+  statTypeBetween(
     StatType lower,
     StatType upper, {
     bool includeLower = true,
     bool includeUpper = true,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.between(
-        property: r'statType',
-        lower: lower,
-        includeLower: includeLower,
-        upper: upper,
-        includeUpper: includeUpper,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'statType',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
     });
   }
 
   QueryBuilder<QuestTemplate, QuestTemplate, QAfterFilterCondition>
-      titleEqualTo(
-    String value, {
-    bool caseSensitive = true,
-  }) {
+  titleEqualTo(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.equalTo(
-        property: r'title',
-        value: value,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'title',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
   QueryBuilder<QuestTemplate, QuestTemplate, QAfterFilterCondition>
-      titleGreaterThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.greaterThan(
-        include: include,
-        property: r'title',
-        value: value,
-        caseSensitive: caseSensitive,
-      ));
-    });
-  }
-
-  QueryBuilder<QuestTemplate, QuestTemplate, QAfterFilterCondition>
-      titleLessThan(
+  titleGreaterThan(
     String value, {
     bool include = false,
     bool caseSensitive = true,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.lessThan(
-        include: include,
-        property: r'title',
-        value: value,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'title',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
   QueryBuilder<QuestTemplate, QuestTemplate, QAfterFilterCondition>
-      titleBetween(
+  titleLessThan(
+    String value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'title',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<QuestTemplate, QuestTemplate, QAfterFilterCondition>
+  titleBetween(
     String lower,
     String upper, {
     bool includeLower = true,
@@ -400,140 +400,141 @@ extension QuestTemplateQueryFilter
     bool caseSensitive = true,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.between(
-        property: r'title',
-        lower: lower,
-        includeLower: includeLower,
-        upper: upper,
-        includeUpper: includeUpper,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'title',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
   QueryBuilder<QuestTemplate, QuestTemplate, QAfterFilterCondition>
-      titleStartsWith(
-    String value, {
-    bool caseSensitive = true,
-  }) {
+  titleStartsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.startsWith(
-        property: r'title',
-        value: value,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'title',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
   QueryBuilder<QuestTemplate, QuestTemplate, QAfterFilterCondition>
-      titleEndsWith(
-    String value, {
-    bool caseSensitive = true,
-  }) {
+  titleEndsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.endsWith(
-        property: r'title',
-        value: value,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'title',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
   QueryBuilder<QuestTemplate, QuestTemplate, QAfterFilterCondition>
-      titleContains(String value, {bool caseSensitive = true}) {
+  titleContains(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.contains(
-        property: r'title',
-        value: value,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'title',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
   QueryBuilder<QuestTemplate, QuestTemplate, QAfterFilterCondition>
-      titleMatches(String pattern, {bool caseSensitive = true}) {
+  titleMatches(String pattern, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.matches(
-        property: r'title',
-        wildcard: pattern,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'title',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
   QueryBuilder<QuestTemplate, QuestTemplate, QAfterFilterCondition>
-      titleIsEmpty() {
+  titleIsEmpty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.equalTo(
-        property: r'title',
-        value: '',
-      ));
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'title', value: ''),
+      );
     });
   }
 
   QueryBuilder<QuestTemplate, QuestTemplate, QAfterFilterCondition>
-      titleIsNotEmpty() {
+  titleIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.greaterThan(
-        property: r'title',
-        value: '',
-      ));
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'title', value: ''),
+      );
     });
   }
 
   QueryBuilder<QuestTemplate, QuestTemplate, QAfterFilterCondition>
-      xpValueEqualTo(int value) {
+  xpValueEqualTo(int value) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.equalTo(
-        property: r'xpValue',
-        value: value,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'xpValue', value: value),
+      );
     });
   }
 
   QueryBuilder<QuestTemplate, QuestTemplate, QAfterFilterCondition>
-      xpValueGreaterThan(
-    int value, {
-    bool include = false,
-  }) {
+  xpValueGreaterThan(int value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.greaterThan(
-        include: include,
-        property: r'xpValue',
-        value: value,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'xpValue',
+          value: value,
+        ),
+      );
     });
   }
 
   QueryBuilder<QuestTemplate, QuestTemplate, QAfterFilterCondition>
-      xpValueLessThan(
-    int value, {
-    bool include = false,
-  }) {
+  xpValueLessThan(int value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.lessThan(
-        include: include,
-        property: r'xpValue',
-        value: value,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'xpValue',
+          value: value,
+        ),
+      );
     });
   }
 
   QueryBuilder<QuestTemplate, QuestTemplate, QAfterFilterCondition>
-      xpValueBetween(
+  xpValueBetween(
     int lower,
     int upper, {
     bool includeLower = true,
     bool includeUpper = true,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.between(
-        property: r'xpValue',
-        lower: lower,
-        includeLower: includeLower,
-        upper: upper,
-        includeUpper: includeUpper,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'xpValue',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
     });
   }
 }
@@ -553,7 +554,7 @@ extension QuestTemplateQuerySortBy
   }
 
   QueryBuilder<QuestTemplate, QuestTemplate, QAfterSortBy>
-      sortByIsActiveDesc() {
+  sortByIsActiveDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'isActive', Sort.desc);
     });
@@ -566,7 +567,7 @@ extension QuestTemplateQuerySortBy
   }
 
   QueryBuilder<QuestTemplate, QuestTemplate, QAfterSortBy>
-      sortByStatTypeDesc() {
+  sortByStatTypeDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'statType', Sort.desc);
     });
@@ -618,7 +619,7 @@ extension QuestTemplateQuerySortThenBy
   }
 
   QueryBuilder<QuestTemplate, QuestTemplate, QAfterSortBy>
-      thenByIsActiveDesc() {
+  thenByIsActiveDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'isActive', Sort.desc);
     });
@@ -631,7 +632,7 @@ extension QuestTemplateQuerySortThenBy
   }
 
   QueryBuilder<QuestTemplate, QuestTemplate, QAfterSortBy>
-      thenByStatTypeDesc() {
+  thenByStatTypeDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'statType', Sort.desc);
     });
@@ -676,8 +677,9 @@ extension QuestTemplateQueryWhereDistinct
     });
   }
 
-  QueryBuilder<QuestTemplate, QuestTemplate, QDistinct> distinctByTitle(
-      {bool caseSensitive = true}) {
+  QueryBuilder<QuestTemplate, QuestTemplate, QDistinct> distinctByTitle({
+    bool caseSensitive = true,
+  }) {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'title', caseSensitive: caseSensitive);
     });

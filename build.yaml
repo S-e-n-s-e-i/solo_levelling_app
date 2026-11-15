@@ -1,0 +1,7 @@
+targets:
+  $default:
+    builders:
+      # Isar's older parser only needs to inspect database model files.
+      isar_generator:
+        generate_for:
+          - lib/models/**.dart

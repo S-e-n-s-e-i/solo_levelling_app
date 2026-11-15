@@ -1,27 +1,74 @@
-SYSTEM ABSTRACT: THE SHADOW SYSTEM
-"The System has chosen you. Now, you must level up."
+# Solo Levelling
 
-A hyper-personalized, gamified productivity RPG that converts real-world self-improvement, cognitive discipline, and professional projects into digital power, character stats, and narrative job advancements.
+An offline Flutter productivity RPG. Daily practice grows your character; optional to-dos stay with you until you finish or remove them.
 
-1. Visual Identity & Aesthetic Guidelines
-Primary Palette: Ultra-dark system background (Color(0xFF0A0E17)) paired with high-frequency neon cyan/blue (Color(0xFF00E5FF)) for standard elements and "System Alerts."
+## What is implemented
 
-Secondary Palette: Danger neon pink/red (Color(0xFFFF2E93)) reserved exclusively for Urgent Quests, Failures, and Penalty Zones.
+- A dark System interface with red accents, original vector artwork, bundled fonts, an Android launcher icon and a matching launch screen.
+- Daily quests and one-time to-dos, custom XP, validation, stale-task reminders, and explicit deletion confirmation.
+- Recurring routine editing and pausing. Changes apply tomorrow; today's obligation stays intact.
+- Character XP, independent stat mastery, spendable stat points and calculated ranks.
+- A once-per-day clearance bonus equal to 50% of recurring quest XP, rounded down. Optional to-dos do not block it.
+- Boss milestones: future quest XP deals damage; victory grants character XP worth 25% of the target.
+- Class titles at level 10 based on the strongest stat. These are titles, not passive stat multipliers.
+- A saved activity journal and seven-day completion chart.
+- First-launch setup: enter a hunter name and optional personal goal, choose and customize starter routines, or start with an empty board.
+- An optional eight-part app tour, available again from Settings. Finishing or skipping it is remembered.
+- Full app reset from Settings, protected by typed RESET confirmation. Deletes profile, progress, quests, routines, bosses, journal, recovery, and preferences, then returns to setup.
+- Persistent animation and haptic preferences. Custom motion also respects the device's reduced-motion preference.
+- Recovery countdowns that persist across restarts, with a deadline check in both the interface and saving code.
 
-Motion & Sound: Fluid, arcade-grade animations (e.g., screen shakes, glowing particle explosions on Level Up, customizable animation levels for system-saving performance). Sound integration (system "dings", heavy heartbeat cues) left for final polishing.
+## Run
 
-2. The Stat Matrix
-Every real-life activity translates directly into five core character attributes. When a custom task is created, it is linked to one of these stats:
-<img width="947" height="709" alt="image" src="https://github.com/user-attachments/assets/232b7fa0-f0f1-4ba9-9512-29bfc4228d63" />
+Use Flutter 3.44.4 / Dart 3.12.2 (the versions used for validation), or a compatible newer SDK.
 
+```text
+flutter pub get
+flutter run
+```
 
-3. Core Gameplay Loops & ProgressionA. Dynamic Custom QuestsFully Customizable: Users can add, modify, or schedule custom tasks (e.g., "Code Flutter project" triggers $+1$ INT; "Run 5K" triggers $+1$ STR).The Daily Reset: Quests populate and refresh daily.B. Boss Quests (Project Epics)Instead of a simple checkmark, major multi-week objectives (e.g., "Submit College Seminar Presentation") are registered as Boss Entities with a scaling HP Pool.Sub-tasks acts as strikes. Each finished milestone chips away at the Boss's health bar visually. This exploits the goal-gradient effect—the closer the bar is to zero, the harder the user pushes.C. Job Change Quest & Passive ClassesReaching a designated level threshold (e.g., Rank-D at level 10) triggers a unique Job Change Quest.The System analyzes historical stat trends (e.g., if INT is your highest stat, you are prompted to become a Scholar/Mage; if STR is dominant, a Warrior/Fighter).Class assignment unlocks a permanent, passive multiplier (e.g., $1.2\times$ XP bonus on INT tasks) and unlocks class-specific aesthetic modifications or quest templates.D. System Interventions & Sudden QuestsCalendar/Notes Scanner: Syncs quietly with the phone's local calendars or note apps. If an upcoming event or note matching high-priority criteria is detected (e.g., "Exam on Monday"), the System generates an automatic, high-stakes Sudden Quest or Emergency Raid overlay with a ticking countdown clock.Penalty Quests: Failing daily quests triggers a personalized Penalty Quest based on the user's lowest stat to correct behavioral imbalances (e.g., "Force study for 2 hours" or "Perform 100 pushups").
+For an Android development APK:
 
-4. Architectural Roadmap
-Phase 1: Core System (Database Sync, Customizable Quests, Stats Profile UI)
-   │
-   └──► Phase 2: Boss Battle System (HP Bars, Goal-Gradient Projects, Loot Drops)
-         │
-         └──► Phase 3: Job Change Quest (Rank Calculations, Class Multipliers, Skill Tree)
-               │
-               └──► Phase 4: System Integration (Calendar Synced Quests, Penalty Zone Triggers)
+```text
+flutter build apk --debug
+```
+
+The application ID is preserved so this can update the existing app when signed with the same key. Do not uninstall or clear app storage if you want to keep your current progress.
+
+## Verification
+
+```text
+flutter analyze
+flutter test
+flutter build bundle --debug
+```
+
+Database code is already regenerated and included. After changing a collection:
+
+```text
+dart run build_runner build --delete-conflicting-outputs
+```
+
+The existing Isar 3 generator reports that its analyzer is older than Dart 3.12. Generation succeeds with the locked dependencies; avoid upgrading the analyzer independently of Isar. build.yaml limits Isar generation to model files so its older parser does not inspect newer UI syntax.
+
+See [validation notes](docs/VALIDATION.md) for what has actually passed and the Android packaging limitation in the agent environment.
+
+## Data and gameplay
+
+All progress is stored locally in Isar. Existing player, quest and recipe collections retain their names and IDs. The update imports old login/penalty flags once, without resetting stats or earned levels.
+
+Completion, quest XP, stat XP, the daily bonus, boss damage, boss victory rewards and journal entries are saved in a single database transaction. A failed transaction grants none of them. Duplicate completion attempts cannot award another reward.
+
+Daily rollover is a separate atomic transaction containing cleanup, missed-quest logging, regeneration, recovery and the new date. It runs on startup, return to the app, every 30 seconds while active, and before actions. Backward device-date changes do not regenerate quests. Skipped days are not filled with invented quest records.
+
+New recovery periods are five minutes per missed stat, rather than the old hardcoded exercise punishments. An already-saved countdown keeps its deadline. To-dos never cause recovery.
+
+The journal starts at this update. Existing completed tasks are marked as imported without inventing their historical XP. The view shows the newest 500 events; older events remain in the database.
+
+Existing hunters keep their progress and are not forced through setup again. Personal goals are optional and editable in Settings. Reset clears legacy shared preferences first, then clears every Isar collection and creates a fresh player and setup checkpoint in one database transaction. No real user data is reset by the automated tests; they use temporary databases.
+
+## Learn the components
+
+Start with [the component guide](docs/COMPONENTS.md). The earlier project vision is preserved in [ORIGINAL_VISION.md](docs/ORIGINAL_VISION.md); it includes long-term ideas that are not all implemented.
+
+This is a local personal-use version, not a published store release. There is no calendar scanning, cloud sync, skill tree, audio system, class multiplier or project-specific boss subtask system. Bosses currently progress from all completed quests. The release signing configuration is still a development key; production signing and store checks remain separate work.

@@ -1,459 +1,408 @@
 import 'package:flutter/material.dart';
-import 'dart:ui';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-
-import 'package:solo_levelling_app/player_state.dart';
-import 'package:solo_levelling_app/quest_state.dart';
-import 'package:solo_levelling_app/models/quest_record.dart'; 
+import 'models/quest_record.dart';
+import 'quest_state.dart';
+import 'ui/system_theme.dart';
+import 'ui/quest_editor.dart';
+import 'screens/routines_screen.dart';
 
 class QuestsScreen extends StatefulWidget {
   const QuestsScreen({super.key});
-
   @override
   State<QuestsScreen> createState() => _QuestsScreenState();
 }
 
 class _QuestsScreenState extends State<QuestsScreen> {
-  // Helper for System Colors
-  Color _getStatColor(StatType type) {
-    switch (type) {
-      case StatType.strength: return Colors.orangeAccent;
-      case StatType.intelligence: return const Color(0xFF00E5FF);
-      case StatType.agility: return Colors.purpleAccent;
-      case StatType.vitality: return Colors.lightGreenAccent;
-      case StatType.perception: return Colors.amberAccent;
-    }
-  }
-
-  // Helper for System Abbreviations
-  String _getStatAbbreviation(StatType type) {
-    switch (type) {
-      case StatType.strength: return "STR";
-      case StatType.intelligence: return "INT";
-      case StatType.agility: return "AGI";
-      case StatType.vitality: return "VIT";
-      case StatType.perception: return "SEN";
-    }
-  }
-
-    void _handleTaskToggle(QuestRecord task) async {
-    if (task.isCompleted) {
-      return;
-    }
-
-    final questState = context.read<QuestState>();
-    final playerState = context.read<PlayerState>();
-
-    // 1. Toggle the quest in the database
-    await questState.toggleQuest(task);
-
-    // 2. If it was just completed, grant the specific stat points!
-    if (task.isCompleted) {
-      playerState.addStatXp(task.statType, task.xpValue);
-    }
-
-    // 3. Check if ALL tasks are completed for the Grand Daily Reward
-    bool allDone = questState.quests.isNotEmpty && questState.quests.every((q) => q.isCompleted);
-
-    if (allDone) {
-      final rewardGranted = await playerState.grantLevelUpRewards();
-
-      if (!mounted || !rewardGranted) {
-        return;
-      }
-
-      _showLevelUpDialog();
-    }
-  }
-
-  void _showLevelUpDialog() {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext context) {
-        return BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-          child: Dialog(
-            backgroundColor: Colors.transparent,
-            child: Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: const Color(0xFF121A2A).withOpacity(0.9),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFF00E5FF)),
-                boxShadow: const [
-                  BoxShadow(color: Color(0xFF00E5FF), blurRadius: 20, spreadRadius: -5),
-                ],
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text(
-                    "SYSTEM ALERT",
-                    style: TextStyle(
-                      color: Color(0xFF00E5FF),
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 2,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  const Text(
-                    "DAILY QUESTS CLEARED!",
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.black45,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: const Column(
-                      children: [
-                        Text("Rewards:", style: TextStyle(color: Colors.white70)),
-                        SizedBox(height: 8),
-                        Text("+1 Level", style: TextStyle(color: Color(0xFF00E5FF), fontSize: 18)),
-                        Text("All Stats Up", style: TextStyle(color: Color(0xFF00E5FF), fontSize: 18)),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 30),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 50,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF00E5FF),
-                        foregroundColor: Colors.black,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-                      ),
-                      onPressed: () {
-                        Navigator.of(context).pop();
-                      },
-                      child: const Text(
-                        "ACCEPT",
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, letterSpacing: 2),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+  bool _showTodos = false;
+  Future<void> _complete(QuestRecord quest) async {
+    final game = context.read<QuestState>();
+    if (!game.canAct || quest.isCompleted) return;
+    try {
+      final result = await game.completeQuest(quest.id);
+      if (!mounted || !result.completed) return;
+      if (game.system.hapticsEnabled) HapticFeedback.lightImpact();
+      if (result.dailyBonus > 0 || result.bossBonus > 0 || result.levels > 0) {
+        await showDialog<void>(
+          context: context,
+          animationStyle: motionEnabled(context)
+              ? null
+              : AnimationStyle.noAnimation,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(
+              result.levels > 0
+                  ? 'Level ${game.player.level} reached.'
+                  : result.bossBonus > 0
+                  ? 'Gate conquered.'
+                  : 'Daily quests cleared.',
             ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const GateCrest(size: 120),
+                Text(
+                  '+${result.xp} quest XP',
+                  style: const TextStyle(fontSize: 18),
+                ),
+                if (result.dailyBonus > 0)
+                  Text('+${result.dailyBonus} daily bonus XP'),
+                if (result.bossBonus > 0)
+                  Text('+${result.bossBonus} boss reward XP'),
+                if (result.levels > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Text(
+                      '${result.levels} stat point(s) ready to allocate.',
+                      style: const TextStyle(color: mint),
+                    ),
+                  ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Your progress is saved.',
+                  style: TextStyle(color: muted),
+                ),
+              ],
+            ),
+            actions: [
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Continue'),
+              ),
+            ],
           ),
         );
-      },
-    );
-  }
-
-  void _showAddQuestDialog(BuildContext context) {
-    final TextEditingController titleController = TextEditingController();
-    StatType selectedStat = StatType.strength;
-    int xpReward = 15; // Default XP
-    bool isRecurring = false;
-
-    showDialog(
-      context: context,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
-              child: Dialog(
-                backgroundColor: const Color(0xFF121A2A),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  side: const BorderSide(color: Color(0xFF00E5FF), width: 1),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(20.0),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        "NEW SYSTEM QUEST",
-                        style: TextStyle(
-                          color: Color(0xFF00E5FF),
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 2,
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      TextField(
-                        controller: titleController,
-                        style: const TextStyle(color: Colors.white),
-                        decoration: const InputDecoration(
-                          hintText: "e.g. Study for exams, 100 Pushups...",
-                          hintStyle: TextStyle(color: Colors.white38),
-                          enabledBorder: UnderlineInputBorder(
-                            borderSide: BorderSide(color: Colors.white24),
-                          ),
-                          focusedBorder: UnderlineInputBorder(
-                            borderSide: BorderSide(color: Color(0xFF00E5FF)),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      const Text("TARGET STAT:", style: TextStyle(color: Colors.white70, fontSize: 12)),
-                      const SizedBox(height: 10),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        decoration: BoxDecoration(
-                          color: Colors.black45,
-                          borderRadius: BorderRadius.circular(4),
-                          border: Border.all(color: Colors.white12),
-                        ),
-                        child: DropdownButtonHideUnderline(
-                          child: DropdownButton<StatType>(
-                            value: selectedStat,
-                            dropdownColor: const Color(0xFF121A2A),
-                            icon: const Icon(Icons.arrow_drop_down, color: Color(0xFF00E5FF)),
-                            isExpanded: true,
-                            style: const TextStyle(color: Colors.white, fontSize: 16),
-                            onChanged: (StatType? newValue) {
-                              if (newValue != null) {
-                                setDialogState(() => selectedStat = newValue);
-                              }
-                            },
-                            items: StatType.values.map<DropdownMenuItem<StatType>>((StatType value) {
-                              return DropdownMenuItem<StatType>(
-                                value: value,
-                                child: Text(value.name.toUpperCase()),
-                              );
-                            }).toList(),
-                          ),
-                        ),
-                      ),
-                      SwitchListTile(
-                        title: const Text(
-                          'REPEATS DAILY',
-                          style: TextStyle(color: Colors.white70),
-                        ),
-                        value: isRecurring,
-                        onChanged: (bool newValue) {
-                          setDialogState(() {
-                            isRecurring = newValue;
-                          });
-                        },
-                      ),
-                      const SizedBox(height: 30),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 45,
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF00E5FF).withOpacity(0.1),
-                            foregroundColor: const Color(0xFF00E5FF),
-                            side: const BorderSide(color: Color(0xFF00E5FF)),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-                          ),
-                         onPressed: () async {
-                            if (titleController.text.isNotEmpty) {
-                              final questState = context.read<QuestState>();
-
-                              if (isRecurring) {
-                                await questState.addRecurringQuest(
-                                  titleController.text,
-                                  selectedStat,
-                                  xpReward,
-                                );
-                              } else {
-                                await questState.addQuest(
-                                  titleController.text,
-                                  selectedStat,
-                                  xpReward,
-                                );
-                              }
-
-                              if (context.mounted) {
-                                Navigator.pop(context);
-                              }
-                            }
-                          },
-                          child: const Text("ISSUE QUEST", style: TextStyle(letterSpacing: 2, fontWeight: FontWeight.bold)),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          },
+      } else {
+        showSystemMessage(
+          context,
+          'Quest complete · +${result.xp} XP · +${result.xp} ${statCode(quest.statType)} XP',
         );
-      },
-    );
+      }
+    } catch (e) {
+      if (mounted) {
+        showSystemMessage(context, readableError(e));
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    // Watch the live database via Provider
-    final questState = context.watch<QuestState>();
-    final dailyQuests = questState.quests;
-
-    return Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20.0),
+    final game = context.watch<QuestState>();
+    final daily = game.recurring;
+    final done = daily.where((q) => q.isCompleted).length;
+    final list = [...(_showTodos ? game.todos : daily)]
+      ..sort(
+        (a, b) => a.isCompleted == b.isCompleted
+            ? a.id.compareTo(b.id)
+            : a.isCompleted
+            ? 1
+            : -1,
+      );
+    final date = MaterialLocalizations.of(context).formatMediumDate(game.now);
+    return ScreenBody(
+      children: [
+        PageHeading(
+          'Daily operations / $date',
+          'Become a little stronger.',
+          'Your next level starts with what you do today.',
+        ),
+        SystemPanel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                "DAILY QUESTS",
-                style: TextStyle(
-                  fontSize: 32,
-                  letterSpacing: 4.0,
-                  color: Color(0xFF00E5FF),
-                  shadows: [Shadow(color: Color(0xFF00E5FF), blurRadius: 10)],
-                ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Eyebrow(
+                          game.bonusClaimed
+                              ? 'Reward secured'
+                              : 'Daily clearance',
+                          color: game.bonusClaimed ? mint : accent,
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          '$done / ${daily.length}',
+                          style: const TextStyle(
+                            fontSize: 44,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -2,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          game.bonusClaimed
+                              ? 'Today’s bonus is already yours.'
+                              : daily.isEmpty
+                              ? 'Build a routine to begin.'
+                              : 'Recurring quests completed',
+                          style: const TextStyle(color: muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const GateCrest(size: 110),
+                ],
               ),
               const SizedBox(height: 20),
-              // Penalty Warning Box
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFF2E93).withOpacity(0.1),
-                  border: Border.all(color: const Color(0xFFFF2E93)),
-                  borderRadius: BorderRadius.circular(4),
-                  boxShadow: [
-                    BoxShadow(color: const Color(0xFFFF2E93).withOpacity(0.2), blurRadius: 15),
-                  ],
-                ),
-                child: const Row(
-                  children: [
-                    Icon(Icons.warning_amber_rounded, color: Color(0xFFFF2E93)),
-                    SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        "WARNING: Failure to complete daily quests will result in a penalty zone teleportation.",
-                        style: TextStyle(
-                          color: Color(0xFFFF2E93),
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+              ProgressTrack(
+                daily.isEmpty ? 0 : done / daily.length,
+                color: game.bonusClaimed ? mint : accent,
               ),
-              const SizedBox(height: 30),
-
-              // Dynamic List of Quests from the Database
-              Expanded(
-                child: ListView.builder(
-                  itemCount: dailyQuests.length,
-                  itemBuilder: (context, index) {
-                    final task = dailyQuests[index]; 
-                    
-                    return Dismissible(
-                      key: Key(task.id.toString()), // Using task.id here
-                      direction: DismissDirection.endToStart,
-                      background: Container(
-                        color: Colors.red.withOpacity(0.8), 
-                        alignment: Alignment.centerRight,
-                        padding: const EdgeInsets.only(right: 20.0),
-                        child: const Icon(Icons.delete_sweep, color: Colors.white, size: 30),
-                      ),
-                      onDismissed: (direction) {
-                        context.read<QuestState>().deleteQuest(task.id); // Using task.id here
-                      },
-                      child: GestureDetector(
-                        onTap: () => _handleTaskToggle(task),
-                        child: Container(
-                          margin: const EdgeInsets.only(bottom: 16),
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF121A2A),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: task.isCompleted ? const Color(0xFF00E5FF) : Colors.white12,
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              // Glowing Checkbox
-                              AnimatedContainer(
-                                duration: const Duration(milliseconds: 300),
-                                width: 24,
-                                height: 24,
-                                decoration: BoxDecoration(
-                                  color: task.isCompleted ? const Color(0xFF00E5FF) : Colors.transparent,
-                                  border: Border.all(
-                                    color: task.isCompleted ? const Color(0xFF00E5FF) : Colors.white38,
-                                  ),
-                                  borderRadius: BorderRadius.circular(4),
-                                  boxShadow: task.isCompleted
-                                      ? [const BoxShadow(color: Color(0xFF00E5FF), blurRadius: 10)]
-                                      : [],
-                                ),
-                                child: task.isCompleted
-                                    ? const Icon(Icons.check, size: 18, color: Colors.black)
-                                    : null,
-                              ),
-                              const SizedBox(width: 16),
-                              
-                              // Task Details (Title & Stat Badge)
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      task.title,
-                                      style: TextStyle(
-                                        fontSize: 18,
-                                        color: task.isCompleted ? Colors.white38 : Colors.white,
-                                        decoration: task.isCompleted ? TextDecoration.lineThrough : TextDecoration.none,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 6),
-                                    // The Stat Badge
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                      decoration: BoxDecoration(
-                                        color: _getStatColor(task.statType).withOpacity(0.15),
-                                        borderRadius: BorderRadius.circular(4),
-                                        border: Border.all(color: _getStatColor(task.statType).withOpacity(0.5), width: 0.8),
-                                      ),
-                                      child: Text(
-                                        "${_getStatAbbreviation(task.statType)} +${task.xpValue} XP",
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: _getStatColor(task.statType),
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                children: [
+                  Tag(
+                    game.bonusClaimed
+                        ? 'BONUS CLAIMED'
+                        : '+${game.dailyBonus} BONUS XP',
+                    color: game.bonusClaimed ? mint : accent,
+                  ),
+                  const Tag('50% OF DAILY QUEST XP'),
+                ],
               ),
+              if (game.bonusClaimed && !game.dailyCleared)
+                const Padding(
+                  padding: EdgeInsets.only(top: 12),
+                  child: Text(
+                    'New quests still earn XP. The daily bonus is awarded once.',
+                    style: TextStyle(color: muted, fontSize: 12),
+                  ),
+                ),
             ],
           ),
         ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        backgroundColor: const Color(0xFF00E5FF).withOpacity(0.2),
-        shape: RoundedRectangleBorder(
-          side: const BorderSide(color: Color(0xFF00E5FF)),
-          borderRadius: BorderRadius.circular(8),
+        const SizedBox(height: 24),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: game.canAct
+                ? () => showQuestEditor(context, recurring: !_showTodos)
+                : null,
+            icon: const Icon(Icons.add),
+            label: const Text('New quest'),
+          ),
         ),
-        onPressed: () => _showAddQuestDialog(context),
-        child: const Icon(Icons.add, color: Color(0xFF00E5FF)),
-      )
+        SectionHeading(
+          'Quest board',
+          trailing: TextButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const RoutinesScreen()),
+            ),
+            child: const Text('Manage routines'),
+          ),
+        ),
+        SizedBox(
+          width: double.infinity,
+          child: SegmentedButton<bool>(
+            segments: [
+              ButtonSegment(
+                value: false,
+                label: Text('Daily (${daily.length})'),
+              ),
+              ButtonSegment(
+                value: true,
+                label: Text('To-dos (${game.todos.length})'),
+              ),
+            ],
+            selected: {_showTodos},
+            onSelectionChanged: (v) => setState(() => _showTodos = v.first),
+          ),
+        ),
+        const SizedBox(height: 16),
+        if (list.isEmpty)
+          EmptyPanel(
+            _showTodos
+                ? 'Make room for a small win.'
+                : 'Your routine starts here.',
+            _showTodos
+                ? 'Add a one-time task. It stays until you finish or remove it.'
+                : 'Create a daily quest that reflects something you want to practise.',
+            icon: _showTodos ? Icons.checklist_rounded : Icons.all_inclusive,
+          ),
+        for (final quest in list)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: _QuestCard(quest: quest, onComplete: () => _complete(quest)),
+          ),
+        const SizedBox(height: 14),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.info_outline, size: 16, color: muted),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                _showTodos
+                    ? 'To-dos earn character and stat XP. They never trigger recovery or block the daily bonus.'
+                    : 'Missed daily quests trigger a recovery timer. Completed quests are final.',
+                style: const TextStyle(fontSize: 12, color: muted, height: 1.5),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _QuestCard extends StatelessWidget {
+  const _QuestCard({required this.quest, required this.onComplete});
+  final QuestRecord quest;
+  final VoidCallback onComplete;
+  @override
+  Widget build(BuildContext context) {
+    final game = context.watch<QuestState>();
+    final color = statColor(quest.statType);
+    final age = game.now.difference(quest.dateCreated).inDays;
+    final completed = quest.isCompleted;
+    final card = AnimatedContainer(
+      duration: motionDuration(context),
+      decoration: BoxDecoration(
+        color: completed ? const Color(0xFF111A18) : panel,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: completed ? mint.withValues(alpha: .25) : line,
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 16, 6, 16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Container(
+              width: 42,
+              height: 46,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: .09),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                statIcon(quest.statType),
+                color: completed ? muted : color,
+                size: 21,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    quest.title,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                      height: 1.4,
+                      color: completed ? muted : paper,
+                      decoration: completed ? TextDecoration.lineThrough : null,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      Text(
+                        statCode(quest.statType),
+                        style: TextStyle(
+                          color: color,
+                          fontSize: 10,
+                          letterSpacing: 1,
+                        ),
+                      ),
+                      Text(
+                        '+${quest.xpValue} XP',
+                        style: const TextStyle(color: muted, fontSize: 11),
+                      ),
+                      if (quest.templateId == null && !completed && age >= 3)
+                        Text(
+                          '$age days waiting',
+                          style: const TextStyle(
+                            color: Color(0xFFFFCF87),
+                            fontSize: 11,
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: completed ? 'Completed' : 'Complete quest',
+              onPressed: !completed && game.canAct ? onComplete : null,
+              icon: AnimatedSwitcher(
+                duration: motionDuration(context),
+                child: Icon(
+                  completed ? Icons.check_circle : Icons.radio_button_unchecked,
+                  key: ValueKey(completed),
+                  color: completed ? mint : muted,
+                  size: 26,
+                ),
+              ),
+            ),
+            if (quest.templateId == null)
+              PopupMenuButton<String>(
+                tooltip: 'Task options',
+                iconSize: 18,
+                enabled: game.canAct,
+                itemBuilder: (_) => [
+                  const PopupMenuItem(
+                    value: 'remove',
+                    child: Text('Remove to-do'),
+                  ),
+                ],
+                onSelected: (_) async {
+                  if (await confirmAction(
+                    context,
+                    'Remove this to-do?',
+                    'This removes the task from your board. Previously earned XP stays yours.',
+                    'Remove',
+                  )) {
+                    if (context.mounted) {
+                      await perform(context, () => game.deleteTodo(quest.id));
+                    }
+                  }
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+    if (quest.templateId != null) return card;
+    return Dismissible(
+      key: ValueKey(quest.id),
+      direction: game.canAct
+          ? DismissDirection.endToStart
+          : DismissDirection.none,
+      movementDuration: motionDuration(context),
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: accent.withValues(alpha: .16),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: const Icon(Icons.delete_outline, color: accent),
+      ),
+      confirmDismiss: (_) async {
+        final confirmed = await confirmAction(
+          context,
+          'Remove this to-do?',
+          'Unfinished to-dos are kept unless you explicitly remove them.',
+          'Remove',
+        );
+        if (confirmed && context.mounted) {
+          await perform(context, () => game.deleteTodo(quest.id));
+        }
+        // State removes the row after persistence; no premature visual deletion.
+        return false;
+      },
+      child: card,
     );
   }
 }

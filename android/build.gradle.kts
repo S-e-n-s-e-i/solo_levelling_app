@@ -23,8 +23,17 @@ subprojects {
                 if (namespace == null) {
                     namespace = project.group.toString()
                 }
-                // 2. NEW FIX: Force the plugin to compile against API 34
-                compileSdkVersion(34)
+                // Only the legacy Isar plugin needs this compatibility override.
+                // The application and current plugins keep Flutter's compile SDK.
+                if (project.name == "isar_flutter_libs") {
+                    compileSdkVersion(34)
+                    // Isar 3 ships an old package= manifest attribute. AGP 8+
+                    // takes the namespace from Gradle; use an equivalent local
+                    // manifest instead of modifying the global package cache.
+                    sourceSets.getByName("main").manifest.srcFile(
+                        rootProject.file("compat/isar/AndroidManifest.xml")
+                    )
+                }
             }
         }
     }

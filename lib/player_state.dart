@@ -1,232 +1,94 @@
-import 'package:flutter/material.dart';
-import 'package:isar/isar.dart';
-import 'package:solo_levelling_app/models/quest_record.dart';
-import 'package:solo_levelling_app/models/player_record.dart'; // New Import!
+import 'models/player_record.dart';
+import 'models/quest_record.dart';
 
-class PlayerState extends ChangeNotifier {
-  final Isar isar;
-  late PlayerRecord _record;
-  bool isLoading = true;
-
-  PlayerState({required this.isar}) {
-    _loadPlayer();
+/// Pure progression rules. QuestState owns persistence so completion and all
+/// earned rewards are committed together, never as competing player saves.
+class PlayerProgression {
+  static void validate(PlayerRecord player) {
+    if (player.level < 1 ||
+        player.targetXp < 1 ||
+        player.currentXp < 0 ||
+        player.unspentStatPoints < 0 ||
+        StatType.values.any(
+          (s) => value(player, s) < 0 || mastery(player, s) < 0,
+        )) {
+      throw StateError(
+        'Your saved player needs repair. Progress has not been reset.',
+      );
+    }
   }
 
-  // --- Getters for the UI ---
-  String get name => _record.name;
-  String get rank => _record.rank;
-  int get level => _record.level;
-  int get currentXp => _record.currentXp;
-  int get targetXp => _record.targetXp;
-  int get unspentStatPoints => _record.unspentStatPoints;
-  int get strength => _record.strength;
-  int get intelligence => _record.intelligence;
-  int get agility => _record.agility;
-  int get vitality => _record.vitality;
-  int get perception => _record.perception;
-
-  Future<void> _loadPlayer() async {
-    // Look for player with ID 1
-    var player = await isar.playerRecords.get(1);
-    
-    if (player == null) {
-      player = PlayerRecord();
-      await isar.writeTxn(() async {
-        await isar.playerRecords.put(player!);
-      });
-    }
-    
-    _record = player;
-
-    // --- CORRUPTION FIX ---
-    // If Isar saved uninitialized data (the massive negative numbers),
-    // this will detect it and reset the stats to default!
-    if (_record.level <= 0 || _record.strength < 0) {
-      _record.name = "SUNG JIN-WOO";
-      _record.rank = "E";
-      _record.level = 1;
-      _record.currentXp = 0;
-      _record.targetXp = 100;
-      _record.unspentStatPoints = 5;
-      _record.strength = 10;
-      _record.vitality = 10;
-      _record.agility = 10;
-      _record.intelligence = 10;
-      _record.perception = 10;
-      
-      // Save the fixed data back to the database
-      await isar.writeTxn(() async {
-        await isar.playerRecords.put(_record);
-      });
-    }
-
-    isLoading = false;
-    notifyListeners();
-  }
-
-  Future<void> _savePlayer() async {
-    await isar.writeTxn(() async {
-      await isar.playerRecords.put(_record);
-    });
-    notifyListeners();
-  }
-
-  /// Adds XP to both Global Level and Specific Stat Mastery
-  void addStatXp(StatType type, int xpValue) {
-    if (isLoading) return;
-
-    // 1. Global XP
-    _record.currentXp += xpValue;
-    while (_record.currentXp >= _record.targetXp) {
-      _levelUpGlobal();
-    }
-
-     // 2. Mastery XP
-    switch (type) {
-      case StatType.strength:
-        _record.strXp += xpValue;
-        while (_record.strXp >= 100) { _record.strXp -= 100; _record.strength += 1; }
-        break;
-      case StatType.intelligence:
-        _record.intXp += xpValue;
-        while (_record.intXp >= 100) { _record.intXp -= 100; _record.intelligence += 1; }
-        break;
-      case StatType.agility:
-        _record.agiXp += xpValue;
-        while (_record.agiXp >= 100) { _record.agiXp -= 100; _record.agility += 1; }
-        break;
-      case StatType.vitality:
-        _record.vitXp += xpValue;
-        while (_record.vitXp >= 100) { _record.vitXp -= 100; _record.vitality += 1; }
-        break;
-      case StatType.perception:
-        _record.senXp += xpValue;
-        while (_record.senXp >= 100) { _record.senXp -= 100; _record.perception += 1; }
-        break;
-    }
-
-    _savePlayer(); // Saves to database instantly!
-  }
-
-  void _levelUpGlobal() {
-    _record.level += 1;
-    _record.currentXp -= _record.targetXp;
-    _record.targetXp = (_record.targetXp * 1.5).toInt();
-    _record.unspentStatPoints += 1;
-  }
-
-  Future<bool> grantDailyClearXpBonus(int bonusXp) async {
-    if (isLoading || bonusXp <= 0) {
-      return false;
-    }
-
-    final now = DateTime.now();
-    final today = '${now.year}-${now.month}-${now.day}';
-
-    final updatedPlayer = await isar.writeTxn<PlayerRecord?>(() async {
-      final player = await isar.playerRecords.get(1);
-
-      if (player == null) {
-        throw StateError('Cannot grant a bonus: player record is missing.');
-      }
-
-      if (player.lastDailyRewardDate == today) {
-        return null;
-      }
-
-      if (player.targetXp <= 0) {
-        throw StateError('Cannot grant a bonus: XP target must be positive.');
-      }
-
-      player.currentXp += bonusXp;
-
-      while (player.currentXp >= player.targetXp) {
-        player.currentXp -= player.targetXp;
-        player.level += 1;
-        player.targetXp = (player.targetXp * 1.5).toInt();
-        player.unspentStatPoints += 1;
-      }
-
-      player.lastDailyRewardDate = today;
-
-      await isar.playerRecords.put(player);
-      return player;
-    });
-
-    if (updatedPlayer == null) {
-      return false;
-    }
-
-    _record = updatedPlayer;
-    notifyListeners();
-    return true;
-  }
-
-  Future<bool> grantLevelUpRewards() async {
-    if (isLoading) {
-      return false;
-    }
-
-    final now = DateTime.now();
-    final today = '${now.year}-${now.month}-${now.day}';
-
-    final updatedPlayer = await isar.writeTxn<PlayerRecord?>(() async {
-      final player = await isar.playerRecords.get(1);
-
-      if (player == null) {
-        throw StateError('Cannot grant a reward: player record is missing.');
-      }
-
-      if (player.lastDailyRewardDate == today) {
-        return null;
-      }
-
-      player.level += 1;
+  static int addCharacterXp(PlayerRecord player, int xp) {
+    validate(player);
+    if (xp < 0) throw ArgumentError('XP cannot be negative.');
+    final previousLevel = player.level;
+    player.currentXp += xp;
+    while (player.currentXp >= player.targetXp) {
+      player.currentXp -= player.targetXp;
+      player.level++;
+      player.unspentStatPoints++;
       player.targetXp = (player.targetXp * 1.5).toInt();
-
-      player.strength += 1;
-      player.intelligence += 1;
-      player.agility += 1;
-      player.vitality += 1;
-      player.perception += 1;
-
-      player.lastDailyRewardDate = today;
-
-      await isar.playerRecords.put(player);
-      return player;
-    });
-
-    if (updatedPlayer == null) {
-      return false;
     }
-
-    _record = updatedPlayer;
-    notifyListeners();
-    return true;
+    player.rank = rankFor(player.level);
+    return player.level - previousLevel;
   }
-    /// Spends an unspent stat point to manually increase a stat
-  void allocatePoint(String stat) {
-    if (isLoading || _record.unspentStatPoints <= 0) return;
 
+  static String rankFor(int level) {
+    if (level >= 80) return 'S';
+    if (level >= 50) return 'A';
+    if (level >= 30) return 'B';
+    if (level >= 15) return 'C';
+    if (level >= 5) return 'D';
+    return 'E';
+  }
+
+  static void addMastery(PlayerRecord player, StatType stat, int xp) {
+    if (xp < 0) throw ArgumentError('XP cannot be negative.');
+    final total = mastery(player, stat) + xp;
+    increaseStat(player, stat, total ~/ 100);
+    final remainder = total % 100;
     switch (stat) {
-      case 'STR':
-        _record.strength += 1;
-        break;
-      case 'VIT':
-        _record.vitality += 1;
-        break;
-      case 'AGI':
-        _record.agility += 1;
-        break;
-      case 'INT':
-        _record.intelligence += 1;
-        break;
-      case 'SEN':
-        _record.perception += 1;
-        break;
+      case StatType.strength:
+        player.strXp = remainder;
+      case StatType.intelligence:
+        player.intXp = remainder;
+      case StatType.agility:
+        player.agiXp = remainder;
+      case StatType.vitality:
+        player.vitXp = remainder;
+      case StatType.perception:
+        player.senXp = remainder;
     }
-    
-    _record.unspentStatPoints -= 1;
-    _savePlayer(); // Boom! Automatically saves the new stat to your database
+  }
+
+  static int value(PlayerRecord p, StatType stat) => switch (stat) {
+    StatType.strength => p.strength,
+    StatType.intelligence => p.intelligence,
+    StatType.agility => p.agility,
+    StatType.vitality => p.vitality,
+    StatType.perception => p.perception,
+  };
+
+  static int mastery(PlayerRecord p, StatType stat) => switch (stat) {
+    StatType.strength => p.strXp,
+    StatType.intelligence => p.intXp,
+    StatType.agility => p.agiXp,
+    StatType.vitality => p.vitXp,
+    StatType.perception => p.senXp,
+  };
+
+  static void increaseStat(PlayerRecord p, StatType stat, int amount) {
+    switch (stat) {
+      case StatType.strength:
+        p.strength += amount;
+      case StatType.intelligence:
+        p.intelligence += amount;
+      case StatType.agility:
+        p.agility += amount;
+      case StatType.vitality:
+        p.vitality += amount;
+      case StatType.perception:
+        p.perception += amount;
+    }
   }
 }
